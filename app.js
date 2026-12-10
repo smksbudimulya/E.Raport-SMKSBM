@@ -136,6 +136,8 @@ function master() {
   const blok = (jenis, judul, list, extra, imp, kol) => tambah(`<div class="card"><h2 class="font-bold mb-2">${judul}</h2>
   <form class="flex flex-wrap gap-2 mb-3" onsubmit="tambahMaster(event,'${jenis}')"><input class="inp !w-64" name="nama" placeholder="Nama" required>${extra}<button class="btn">Tambah</button>${tombolImpor(`templat('${jenis}',${kol})`, imp)}</form>
   <table class="tbl">${list.map(m => `<tr><td>${esc(m.nama)}</td><td>${esc(m.kel || '')}</td><td class="w-32"><button class="text-blue-700 mr-3" onclick="ubahNama('${jenis}','${m.id}')">Ubah</button><button class="text-red-700" onclick="hapus('${jenis}','${m.id}')">Hapus</button></td></tr>`).join('')}</table></div>`);
+  tambah(`<form class="card space-y-2" onsubmit="simpanRumus(event)"><h2 class="font-bold">Kalimat capaian otomatis</h2><p class="text-sm">Tulis {materi} di tempat materi pelajaran akan muncul. Nilai di bawah 70 menghasilkan tanda "-".</p>
+  ${RUMUS.map(([min], i) => field('r' + i, 'Nilai ' + min + (i ? '–' + (RUMUS[i - 1][0] - 1) : '–100'), kalimat(i))).join('')}<button class="btn">Simpan kalimat</button></form>`);
   blok('mapel', 'Mata pelajaran', [...S.mapel].sort((a, b) => b.kel.localeCompare(a.kel)), `<select class="inp !w-40" name="kel">${opsi([['Umum', 'Umum'], ['Kejuruan', 'Kejuruan']])}</select>`, 'imporMapel', "['Nama Mapel','Kelompok']");
   blok('ekskul', 'Ekstrakurikuler', S.ekskul, '', 'imporEkskul', "['Nama Ekstrakurikuler']");
 }
@@ -143,6 +145,36 @@ async function tambahMaster(e, j) { e.preventDefault(); S[j].push({ id: uid(), .
 async function ubahNama(j, id) {
   const m = S[j].find(x => x.id == id), n = prompt('Nama baru', m.nama);
   if (n?.trim()) { m.nama = n.trim(); await simpan(); buka('master'); }
+}
+
+// ---------- Capaian otomatis ----------
+const RUMUS = [
+  [85, 'Menunjukkan penguasaan materi dan praktek yang sangat baik dalam {materi}.'],
+  [80, 'Menunjukkan penguasaan materi dan praktek yang baik dalam {materi}.'],
+  [75, 'Menunjukkan penguasaan materi dan praktek cukup baik dalam {materi}.'],
+  [70, 'Perlu bimbingan materi dan praktek dalam {materi}.']
+];
+const kalimat = i => S.rumus?.[i] ?? RUMUS[i][1];
+const materiKelas = kelas => S.materi?.[kunci(kelas)] || {};
+function capaianAuto(nilai, m, kelas) {
+  if (String(nilai ?? '').trim() === '') return '';
+  const i = RUMUS.findIndex(([min]) => +nilai >= min);
+  return i < 0 ? '-' : kalimat(i).replaceAll('{materi}', materiKelas(kelas)[m.id]?.trim() || 'mata pelajaran ' + m.nama);
+}
+function isiOtomatis(el, id) {
+  const area = el.form['c_' + id], baru = capaianAuto(el.value, S.mapel.find(m => m.id == id), pilih.kelas);
+  if (!area.value || area.value === area.dataset.auto) area.value = baru;
+  area.dataset.auto = baru;
+}
+async function simpanMateri(e) {
+  e.preventDefault();
+  (S.materi ||= {})[kunci(pilih.kelas)] = data(e.target);
+  await simpan(); buka('input');
+}
+async function simpanRumus(e) {
+  e.preventDefault();
+  S.rumus = RUMUS.map((_, i) => e.target['r' + i].value);
+  await simpan(); alert('Kalimat capaian tersimpan');
 }
 
 // ---------- Input nilai ----------
@@ -184,8 +216,10 @@ function input() {
   const area = (n, v) => `<textarea class="inp" rows="2" name="${n}">${esc(v)}</textarea>`;
   const judul = t => `<h2 class="font-bold mt-4 mb-2">${t}</h2>`;
   tambah(`<div class="card space-x-2">Nilai: ${tombolImpor('templatNilai()', 'imporNilai')}</div><div class="card space-x-2">Absensi: ${tombolImpor('templatNilai(true)', 'imporAbsen')}</div>
+  <form class="card" onsubmit="simpanMateri(event)"><details><summary class="font-bold cursor-pointer">Materi per mapel (cukup sekali untuk kelas ${esc(pilih.kelas)}, semester ini)</summary>
+  <div class="grid md:grid-cols-2 gap-2 my-3">${S.mapel.map(m => field(m.id, esc(m.nama), materiKelas(pilih.kelas)[m.id])).join('')}</div><button class="btn">Simpan materi</button></details></form>
   <form class="card" onsubmit="simpanNilai(event)">
-  ${['Umum', 'Kejuruan'].map(k => judul('Kelompok Mata Pelajaran ' + k) + `<table class="tbl"><tr><th>Mapel</th><th class="w-24">Nilai</th><th>Capaian kompetensi</th></tr>${S.mapel.filter(m => m.kel == k).map(m => `<tr><td>${esc(m.nama)}</td><td><input class="inp" type="number" min="0" max="100" name="n_${m.id}" value="${esc(d.n[m.id]?.[0])}"></td><td>${area('c_' + m.id, d.n[m.id]?.[1])}</td></tr>`).join('')}</table>`).join('')}
+  ${['Umum', 'Kejuruan'].map(k => judul('Kelompok Mata Pelajaran ' + k) + `<table class="tbl"><tr><th>Mapel</th><th class="w-24">Nilai</th><th>Capaian kompetensi</th></tr>${S.mapel.filter(m => m.kel == k).map(m => `<tr><td>${esc(m.nama)}</td><td><input class="inp" type="number" min="0" max="100" name="n_${m.id}" value="${esc(d.n[m.id]?.[0])}" oninput="isiOtomatis(this,'${m.id}')"></td><td><textarea class="inp" rows="2" name="c_${m.id}" data-auto="${esc(capaianAuto(d.n[m.id]?.[0], m, pilih.kelas))}">${esc(d.n[m.id]?.[1] || capaianAuto(d.n[m.id]?.[0], m, pilih.kelas))}</textarea></td></tr>`).join('')}</table>`).join('')}
   ${judul('Kokurikuler')}${area('kokur', d.kokur)}
   ${judul('Ekstrakurikuler (kosongkan jika tidak ikut)')}${S.ekskul.map(e => `<label>${esc(e.nama)}${area('e_' + e.id, d.e[e.id])}</label>`).join('')}
   ${kelasXI(pilih.kelas) ? judul('Praktik Kerja Lapangan') + `<div class="grid md:grid-cols-2 gap-2">${[['dudi', 'Nama DU/DI'], ['lokasi', 'Lokasi'], ['bulan', 'Lamanya (bulan)'], ['nilai', 'Nilai'], ['ket', 'Keterangan']].map(([k, l]) => field('p_' + k, l, d.pkl[k])).join('')}</div>` : ''}
@@ -196,7 +230,10 @@ function input() {
 async function simpanNilai(e) {
   e.preventDefault();
   const f = data(e.target), d = rekam(pilih.siswa);
-  S.mapel.forEach(m => d.n[m.id] = [f['n_' + m.id], f['c_' + m.id]]);
+  S.mapel.forEach(m => {
+    const c = f['c_' + m.id];
+    d.n[m.id] = [f['n_' + m.id], c === e.target['c_' + m.id].dataset.auto ? '' : c];
+  });
   S.ekskul.forEach(x => d.e[x.id] = f['e_' + x.id]);
   if (kelasXI(pilih.kelas)) ['dudi', 'lokasi', 'bulan', 'nilai', 'ket'].forEach(k => d.pkl[k] = f['p_' + k]);
   ['kokur', 's', 'i', 'a', 'catatan'].forEach(k => d[k] = f[k]);

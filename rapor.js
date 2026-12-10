@@ -1,5 +1,5 @@
 let opsiCetak = { kertas: 'A4', identitas: false, semua: false };
-const ttdKelas = () => S.ttd[`${S.ta}|${S.smt}|${pilih.kelas}`] || { kepsek: true };
+const ttdKelas = () => S.ttd[`${S.ta}|${S.smt}|${pilih.kelas}`] || { kepsek: S.smt == 'Genap' };
 
 function cetak() {
   const list = pemilih(true);
@@ -7,7 +7,7 @@ function cetak() {
   const t = ttdKelas(), o = opsiCetak;
   tambah(`<form class="card noprint grid md:grid-cols-3 gap-3" onsubmit="simpanTtd(event)">
   ${field('wali', 'Wali Kelas', t.wali)}${field('nip', 'NIP Wali Kelas', t.nip)}${field('tanggal', 'Tanggal rapor (mis. 19 Desember 2026)', t.tanggal)}
-  <label class="!text-sm"><input type="checkbox" name="kepsek" ${t.kepsek ? 'checked' : ''}> Tampilkan TTD Kepala Sekolah (kelas & semester ini)</label>
+  <label class="!text-sm"><input type="checkbox" name="kepsek" onchange="this.form.requestSubmit()" ${t.kepsek ? 'checked' : ''}> Tampilkan TTD Kepala Sekolah (kelas & semester ini)</label>
   <div><button class="btn">Simpan pengaturan TTD</button></div></form>
   <div class="card noprint flex flex-wrap items-center gap-3 text-sm">
   <select class="inp !w-24" onchange="opsiCetak.kertas=this.value;buka('cetak')">${opsi([['A4', 'A4'], ['F4', 'F4']], o.kertas)}</select>
@@ -29,7 +29,6 @@ const blokKepsek = () => `Kepala Sekolah<div class="sp"></div><b><u>${esc(S.seko
 const SILUET = '<svg viewBox="0 0 30 40" width="100%" height="100%"><g fill="#a9a9a9"><circle cx="15" cy="13" r="7"/><path d="M0 40v-9l11-5v-8h8v8l11 5v9z"/></g></svg>';
 
 function halIdentitas(s) {
-  const t = ttdKelas();
   // [nomor, label, nilai]; nilai null = judul kelompok tanpa titik dua
   const rows = [
     ['1.', 'Nama Lengkap', s.nama], ['2.', 'Nomor Induk/NISN', `${s.nis || '-'} / ${s.nisn || '-'}`],
@@ -45,9 +44,9 @@ function halIdentitas(s) {
   ].map(([n, l, v]) => `<tr><td>${n}</td><td>${l}</td><td>${v === null ? '' : ':'}</td><td>${esc(v)}</td></tr>`).join('');
   return `<section class="rapor identitas">${wm()}<h2>IDENTITAS MURID</h2>
   <table class="idm"><colgroup><col style="width:10.5mm"><col style="width:55.5mm"><col style="width:5mm"><col></colgroup>${rows}</table>
-  <div class="bawah"><div class="ttdm">Tanda Tangan Murid<div></div>( ........................ )</div>
+  <div class="bawah">
   <div class="foto">${s.foto ? `<img src="${esc(s.foto)}">` : SILUET}</div>
-  <div class="ks">${t.kepsek ? `${esc(S.sekolah.kota)}, ${esc(s.ditgl)}<br>${blokKepsek()}` : ''}</div></div></section>`;
+  <div class="ks">${esc(S.sekolah.kota)}, ${esc(s.ditgl)}<br>${blokKepsek()}</div></div></section>`;
 }
 
 function pasangFoto(file) {
@@ -84,6 +83,6 @@ function halRapor(s) {
   ${tabel(['Tanggapan Orang Tua/Wali Murid'], '<tr><td style="height:60px"></td></tr>')}
   <table class="ttd" style="break-inside:avoid"><tr><td><br>Orang Tua/Wali Murid<div class="sp"></div>................................</td>
   <td><br>${t.kepsek ? blokKepsek() : ''}</td>
-  <td>${esc(sk.kota)}, ${esc(t.tanggal)}<br>Wali Kelas<div class="sp"></div><b><u>${esc(t.wali || '................')}</u></b><br>NIP. ${esc(t.nip || '-')}</td></tr></table>
+  <td>${esc(sk.kota || '..........')}, ${esc(t.tanggal || '..........')}<br>Wali Kelas<div class="sp"></div><b><u>${esc(t.wali || '................')}</u></b><br>NIP. ${esc(t.nip || '-')}</td></tr></table>
   </td></tr></tbody></table></section>`;
 }
