@@ -80,6 +80,7 @@ function halRapor(s) {
   ${kelasXI(s.kelas) ? tabel(['Nama DU/DI', 'Lokasi', 'Lamanya (Bulan)', 'Nilai', 'Keterangan'], `<tr>${['dudi', 'lokasi', 'bulan', 'nilai', 'ket'].map(k => `<td>${esc(p[k] || '-')}</td>`).join('')}</tr>`) : ''}
   <div class="duo">${tabel(['<span>Ketidakhadiran</span>'], [['Sakit', d.s], ['Izin', d.i], ['Tanpa Keterangan', d.a]].map(r => `<tr><td>${r[0]}</td><td>: ${esc(r[1] || 0)} hari</td></tr>`).join(''), ['60%', '40%']).replace('<th>', '<th colspan="2">')}
   ${tabel(['Catatan Wali Kelas'], `<tr><td class="teks">${esc(d.catatan)}</td></tr>`)}</div>
+  ${S.smt == 'Genap' && d.naik ? tabel(['Keputusan'], `<tr><td><b>${esc(d.naik)}</b></td></tr>`) : ''}
   ${tabel(['Tanggapan Orang Tua/Wali Murid'], '<tr><td style="height:60px"></td></tr>')}
   <table class="ttd" style="break-inside:avoid"><tr><td><br>Orang Tua Murid<div class="sp"></div>................................</td>
   <td><br>${t.kepsek ? blokKepsek() : ''}</td>
