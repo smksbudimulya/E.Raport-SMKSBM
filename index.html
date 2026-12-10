@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>e-Rapor SMK Lokal</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style type="text/tailwindcss">
+.card{@apply bg-white rounded-lg border border-slate-200 p-4 mb-4}
+.btn{@apply inline-block px-3 py-2 rounded-md bg-blue-800 text-white text-sm font-medium hover:bg-blue-900 cursor-pointer}
+.alt{@apply bg-white text-blue-900 border border-blue-800 hover:bg-blue-50}
+.inp{@apply w-full border border-slate-300 rounded-md px-2 py-1.5 text-sm bg-white}
+label{@apply block text-xs text-slate-600}
+.tbl{@apply w-full text-sm}
+.tbl th,.tbl td{@apply border border-slate-200 px-2 py-1.5 text-left align-top}
+.tbl th{@apply bg-blue-950 text-white font-medium}
+.nav{@apply block whitespace-nowrap text-left px-4 py-2.5 text-sm text-blue-100 hover:bg-blue-900}
+.on{@apply bg-blue-700 text-yellow-200}
+</style>
+<style>
+.rapor{background:#fff;color:#000;font:11px/1.35 "DejaVu Sans",Arial,sans-serif;max-width:190mm;margin:0 auto 24px;padding:8mm;position:relative}
+.rapor table{width:100%;border-collapse:collapse;margin-bottom:12px}
+.rapor .grid td,.rapor .grid th{border:1px solid #000;padding:4px 6px;vertical-align:top}
+.rapor .grid th{background:#f1f5fd}
+.rapor .c{text-align:center;vertical-align:middle}
+.rapor .info td,.rapor .id td{padding:2px 4px;vertical-align:top}
+.rapor .ttd td{text-align:center;vertical-align:top;width:33%}
+.rapor .ttd .sp{height:70px}
+.rapor tr{break-inside:avoid}
+.wm{position:absolute;top:40%;left:50%;width:55%;transform:translate(-50%,-50%);opacity:.08;pointer-events:none}
+@media print{
+ *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+ .noprint{display:none!important}
+ body{background:#fff;display:block!important}
+ main{padding:0!important;overflow:visible!important}
+ .rapor{padding:0;margin:0;max-width:none;break-after:page;position:static}
+ .rapor:last-child{break-after:auto}
+ .wm{position:fixed;top:50%}
+}
+</style>
+</head>
+<body class="bg-slate-100 text-slate-800 md:flex min-h-screen">
+<aside class="noprint bg-blue-950 md:w-56 shrink-0">
+  <div class="p-4 font-bold text-white text-lg">e-Rapor SMK<div id="periode" class="text-xs font-normal text-blue-200"></div></div>
+  <nav id="nav" class="flex md:block overflow-x-auto"></nav>
+</aside>
+<main id="main" class="flex-1 p-4 md:p-6 overflow-x-auto"></main>
+<script src="app.js"></script>
+<script src="rapor.js"></script>
+<script>mulai()</script>
+</body>
+</html>

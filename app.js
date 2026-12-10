@@ -1,0 +1,223 @@
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+let db, S, hal = 'sekolah', pilih = { kelas: '', siswa: '' };
+
+const awal = () => ({
+  sekolah: {}, ta: '2026/2027', smt: 'Ganjil', siswa: [], nilai: {}, ttd: {},
+  mapel: [
+    ...['Pendidikan Agama dan Budi Pekerti', 'Pendidikan Pancasila', 'Bahasa Indonesia', 'Muatan Lokal Bahasa Daerah', 'Sejarah', 'PJOK', 'Seni Budaya'].map(nama => ({ id: uid(), nama, kel: 'Umum' })),
+    ...['Matematika', 'Bahasa Inggris', 'Informatika', 'Projek IPAS', 'Dasar-Dasar Program Keahlian'].map(nama => ({ id: uid(), nama, kel: 'Kejuruan' }))
+  ],
+  ekskul: [{ id: uid(), nama: 'Pramuka' }]
+});
+
+// IndexedDB: seluruh data disimpan sebagai satu dokumen
+const idb = (mode, fn) => new Promise((ok, no) => {
+  const t = db.transaction('data', mode), r = fn(t.objectStore('data'));
+  t.oncomplete = () => ok(r.result); t.onerror = t.onabort = () => no(t.error);
+});
+const simpan = () => idb('readwrite', s => s.put(S, 'state')).catch(e => alert('Gagal menyimpan: ' + e));
+async function mulai() {
+  try {
+    db = await new Promise((ok, no) => {
+      const r = indexedDB.open('erapor-smk', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('data');
+      r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+    });
+    S = (await idb('readonly', s => s.get('state'))) || awal();
+    await simpan();
+    buka(hal);
+  } catch (e) { $('#main').textContent = 'Database browser tidak bisa dibuka: ' + e; }
+}
+
+const MENU = { sekolah: 'Sekolah & Semester', siswa: 'Data Siswa', master: 'Mapel & Ekskul', input: 'Input Nilai', cetak: 'TTD & Cetak', backup: 'Backup & Restore' };
+function buka(h) {
+  hal = h;
+  $('#periode').textContent = `${S.ta} ${S.smt}`;
+  $('#nav').innerHTML = Object.entries(MENU).map(([k, v]) => `<button class="nav md:w-full ${k == h ? 'on' : ''}" onclick="buka('${k}')">${v}</button>`).join('');
+  $('#main').innerHTML = `<h1 class="noprint text-xl font-bold mb-4">${MENU[h]}</h1>`;
+  ({ sekolah, siswa, master, input, cetak, backup })[h]();
+}
+const tambah = html => $('#main').insertAdjacentHTML('beforeend', html);
+const field = (k, l, v, type = 'text') => `<label>${l}<input class="inp" type="${type}" name="${k}" value="${esc(v)}"></label>`;
+const opsi = (list, val) => list.map(([v, t]) => `<option value="${esc(v)}" ${v == val ? 'selected' : ''}>${esc(t)}</option>`).join('');
+const data = form => Object.fromEntries(new FormData(form));
+
+// ---------- Excel ----------
+function templat(nama, kolom, rows = []) {
+  const ws = XLSX.utils.aoa_to_sheet([kolom, ...rows]), wb = XLSX.utils.book_new();
+  ws['!cols'] = kolom.map(() => ({ wch: 20 }));
+  XLSX.utils.book_append_sheet(wb, ws, 'Data');
+  XLSX.writeFile(wb, `template-${nama}.xlsx`);
+}
+function imporExcel(file, proses) {
+  const r = new FileReader();
+  r.onload = async () => {
+    try {
+      const wb = XLSX.read(r.result, { type: 'array' });
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '', raw: false });
+      const n = rows.filter(proses).length;
+      await simpan(); alert(`${n} baris diimpor, ${rows.length - n} dilewati.`); buka(hal);
+    } catch (e) { alert('File Excel tidak bisa dibaca: ' + e.message); }
+  };
+  r.readAsArrayBuffer(file);
+}
+const tombolImpor = (unduh, proses) => `<button type="button" class="btn alt" onclick="${unduh}">Download Template Excel</button>
+ <label class="btn">Import Excel<input type="file" accept=".xlsx,.xls" hidden onchange="imporExcel(this.files[0],${proses})"></label>`;
+
+// ---------- Sekolah ----------
+function sekolah() {
+  const s = S.sekolah;
+  tambah(`<form class="card grid md:grid-cols-2 gap-3" onsubmit="simpanSekolah(event)">
+  ${[['nama', 'Nama sekolah'], ['npsn', 'NPSN'], ['alamat', 'Alamat'], ['kota', 'Kota/kecamatan (tempat tanda tangan)'], ['kepsek', 'Kepala Sekolah'], ['nip', 'NIP Kepala Sekolah']].map(([k, l]) => field(k, l, s[k])).join('')}
+  ${field('ta', 'Tahun Ajaran', S.ta)}<label>Semester<select class="inp" name="smt">${opsi([['Ganjil', 'Ganjil'], ['Genap', 'Genap']], S.smt)}</select></label>
+  <label>Logo sekolah (PNG/JPG)<input class="inp" type="file" accept="image/*" onchange="logo(this.files[0])"></label>
+  <div>${s.logo ? `<img src="${esc(s.logo)}" class="h-20">` : 'Belum ada logo'}</div>
+  <div><button class="btn">Simpan</button></div></form>`);
+}
+async function simpanSekolah(e) {
+  e.preventDefault();
+  const { ta, smt, ...s } = data(e.target);
+  Object.assign(S.sekolah, s); S.ta = ta.trim(); S.smt = smt;
+  await simpan(); buka('sekolah'); alert('Tersimpan');
+}
+function logo(f) {
+  const r = new FileReader();
+  r.onload = async () => { S.sekolah.logo = r.result; await simpan(); $('form img')?.remove(); alert('Logo tersimpan'); };
+  r.readAsDataURL(f);
+}
+
+// ---------- Siswa ----------
+const KOLOM = Object.entries({ kelas: 'Kelas', nama: 'Nama Lengkap', nis: 'Nomor Induk', nisn: 'NISN', tempat: 'Tempat Lahir', tgl: 'Tanggal Lahir', jk: 'Jenis Kelamin', agama: 'Agama', status: 'Status dalam Keluarga', anak: 'Anak ke', alamat: 'Alamat Murid', telp: 'Telepon Rumah', asal: 'Sekolah Asal', dikelas: 'Diterima di Kelas', ditgl: 'Diterima Tanggal', ayah: 'Nama Ayah', ibu: 'Nama Ibu', alamatOrtu: 'Alamat Orang Tua', telpOrtu: 'Telepon Orang Tua', kerjaAyah: 'Pekerjaan Ayah', kerjaIbu: 'Pekerjaan Ibu', wali: 'Nama Wali', alamatWali: 'Alamat Wali', telpWali: 'Telepon Wali', kerjaWali: 'Pekerjaan Wali' });
+const daftarKelas = () => [...new Set(S.siswa.map(s => s.kelas))].sort();
+const imporSiswa = r => {
+  const x = {}; KOLOM.forEach(([k, l]) => x[k] = String(r[l] ?? '').trim());
+  if (!x.nama || !x.kelas) return false;
+  const lama = S.siswa.find(s => x.nisn ? s.nisn == x.nisn : s.nama == x.nama && s.kelas == x.kelas);
+  lama ? Object.assign(lama, x) : S.siswa.push({ id: uid(), ...x });
+  return true;
+};
+function siswa() {
+  tambah(`<div class="card space-x-2">${tombolImpor("templat('siswa',KOLOM.map(k=>k[1]))", 'imporSiswa')}<button class="btn" onclick="formSiswa()">Tambah siswa</button></div><div id="fs"></div>
+  <div class="card overflow-x-auto"><table class="tbl"><tr><th>Nama</th><th>NISN</th><th>Kelas</th><th>Aksi</th></tr>
+  ${S.siswa.map(s => `<tr><td>${esc(s.nama)}</td><td>${esc(s.nisn)}</td><td>${esc(s.kelas)}</td><td><button class="text-blue-700 mr-3" onclick="formSiswa('${s.id}')">Ubah</button><button class="text-red-700" onclick="hapus('siswa','${s.id}')">Hapus</button></td></tr>`).join('') || '<tr><td colspan="4">Belum ada siswa. Unduh template, isi, lalu import.</td></tr>'}</table></div>`);
+}
+function formSiswa(id = '') {
+  const s = S.siswa.find(x => x.id == id) || {};
+  $('#fs').innerHTML = `<form class="card grid md:grid-cols-3 gap-3" onsubmit="simpanSiswa(event,'${id}')">${KOLOM.map(([k, l]) => field(k, l, s[k])).join('')}<div><button class="btn">Simpan siswa</button></div></form>`;
+  $('#fs').scrollIntoView();
+}
+async function simpanSiswa(e, id) {
+  e.preventDefault();
+  const x = data(e.target);
+  if (!x.nama.trim() || !x.kelas.trim()) return alert('Nama dan Kelas wajib diisi');
+  id ? Object.assign(S.siswa.find(s => s.id == id), x) : S.siswa.push({ id: uid(), ...x });
+  await simpan(); buka('siswa');
+}
+async function hapus(jenis, id) {
+  if (!confirm('Hapus data ini?')) return;
+  S[jenis] = S[jenis].filter(x => x.id != id);
+  await simpan(); buka(hal);
+}
+
+// ---------- Mapel & Ekskul ----------
+const imporMapel = r => {
+  const nama = String(r['Nama Mapel'] || '').trim(), kel = /kejuruan/i.test(r.Kelompok) ? 'Kejuruan' : 'Umum';
+  if (!nama || S.mapel.some(m => m.nama == nama)) return false;
+  return S.mapel.push({ id: uid(), nama, kel });
+};
+const imporEkskul = r => {
+  const nama = String(r['Nama Ekstrakurikuler'] || '').trim();
+  if (!nama || S.ekskul.some(m => m.nama == nama)) return false;
+  return S.ekskul.push({ id: uid(), nama });
+};
+function master() {
+  const blok = (jenis, judul, list, extra, imp, kol) => tambah(`<div class="card"><h2 class="font-bold mb-2">${judul}</h2>
+  <form class="flex flex-wrap gap-2 mb-3" onsubmit="tambahMaster(event,'${jenis}')"><input class="inp !w-64" name="nama" placeholder="Nama" required>${extra}<button class="btn">Tambah</button>${tombolImpor(`templat('${jenis}',${kol})`, imp)}</form>
+  <table class="tbl">${list.map(m => `<tr><td>${esc(m.nama)}</td><td>${esc(m.kel || '')}</td><td class="w-32"><button class="text-blue-700 mr-3" onclick="ubahNama('${jenis}','${m.id}')">Ubah</button><button class="text-red-700" onclick="hapus('${jenis}','${m.id}')">Hapus</button></td></tr>`).join('')}</table></div>`);
+  blok('mapel', 'Mata pelajaran', [...S.mapel].sort((a, b) => b.kel.localeCompare(a.kel)), `<select class="inp !w-40" name="kel">${opsi([['Umum', 'Umum'], ['Kejuruan', 'Kejuruan']])}</select>`, 'imporMapel', "['Nama Mapel','Kelompok']");
+  blok('ekskul', 'Ekstrakurikuler', S.ekskul, '', 'imporEkskul', "['Nama Ekstrakurikuler']");
+}
+async function tambahMaster(e, j) { e.preventDefault(); S[j].push({ id: uid(), ...data(e.target) }); await simpan(); buka('master'); }
+async function ubahNama(j, id) {
+  const m = S[j].find(x => x.id == id), n = prompt('Nama baru', m.nama);
+  if (n?.trim()) { m.nama = n.trim(); await simpan(); buka('master'); }
+}
+
+// ---------- Input nilai ----------
+const kunci = id => `${S.ta}|${S.smt}|${id}`;
+const nilaiSiswa = id => S.nilai[kunci(id)] || { n: {}, e: {}, pkl: {} };
+const kelasXI = k => /^\s*(XI|11)(?![A-Z0-9])/i.test(k);
+function pemilih(denganSiswa) {
+  const ks = daftarKelas();
+  if (!ks.includes(pilih.kelas)) pilih.kelas = ks[0] || '';
+  const list = S.siswa.filter(s => s.kelas == pilih.kelas);
+  if (!list.some(s => s.id == pilih.siswa)) pilih.siswa = list[0]?.id || '';
+  tambah(`<div class="card noprint grid md:grid-cols-2 gap-3"><label>Kelas<select class="inp" onchange="pilih.kelas=this.value;buka(hal)">${opsi(ks.map(k => [k, k]), pilih.kelas)}</select></label>
+  ${denganSiswa ? `<label>Siswa<select class="inp" onchange="pilih.siswa=this.value;buka(hal)">${opsi(list.map(s => [s.id, s.nama]), pilih.siswa)}</select></label>` : ''}</div>`);
+  return list;
+}
+const KN = ['NISN', 'Nama', 'Mapel', 'Nilai', 'Capaian Kompetensi'];
+const KA = ['NISN', 'Nama', 'Sakit', 'Izin', 'Tanpa Keterangan', 'Catatan Wali Kelas'];
+function templatNilai(absen) {
+  const list = S.siswa.filter(s => s.kelas == pilih.kelas);
+  absen ? templat('absensi', KA, list.map(s => [s.nisn, s.nama]))
+    : templat('nilai', KN, list.flatMap(s => S.mapel.map(m => [s.nisn, s.nama, m.nama])));
+}
+const cari = r => S.siswa.find(s => s.kelas == pilih.kelas && (r.NISN ? s.nisn == String(r.NISN).trim() : s.nama == r.Nama));
+const rekam = id => S.nilai[kunci(id)] ||= { n: {}, e: {}, pkl: {} };
+const imporNilai = r => {
+  const s = cari(r), m = S.mapel.find(m => m.nama == r.Mapel), v = String(r.Nilai).trim();
+  if (!s || !m || v === '' || !(+v >= 0 && +v <= 100)) return false;
+  rekam(s.id).n[m.id] = [v, r['Capaian Kompetensi']];
+  return true;
+};
+const imporAbsen = r => {
+  const s = cari(r); if (!s) return false;
+  return Object.assign(rekam(s.id), { s: r.Sakit, i: r.Izin, a: r['Tanpa Keterangan'], catatan: r['Catatan Wali Kelas'] });
+};
+function input() {
+  const list = pemilih(true);
+  if (!list.length) return tambah('<div class="card">Isi Data Siswa terlebih dahulu.</div>');
+  const d = nilaiSiswa(pilih.siswa);
+  const area = (n, v) => `<textarea class="inp" rows="2" name="${n}">${esc(v)}</textarea>`;
+  const judul = t => `<h2 class="font-bold mt-4 mb-2">${t}</h2>`;
+  tambah(`<div class="card space-x-2">Nilai: ${tombolImpor('templatNilai()', 'imporNilai')}</div><div class="card space-x-2">Absensi: ${tombolImpor('templatNilai(true)', 'imporAbsen')}</div>
+  <form class="card" onsubmit="simpanNilai(event)">
+  ${['Umum', 'Kejuruan'].map(k => judul('Kelompok Mata Pelajaran ' + k) + `<table class="tbl"><tr><th>Mapel</th><th class="w-24">Nilai</th><th>Capaian kompetensi</th></tr>${S.mapel.filter(m => m.kel == k).map(m => `<tr><td>${esc(m.nama)}</td><td><input class="inp" type="number" min="0" max="100" name="n_${m.id}" value="${esc(d.n[m.id]?.[0])}"></td><td>${area('c_' + m.id, d.n[m.id]?.[1])}</td></tr>`).join('')}</table>`).join('')}
+  ${judul('Kokurikuler')}${area('kokur', d.kokur)}
+  ${judul('Ekstrakurikuler (kosongkan jika tidak ikut)')}${S.ekskul.map(e => `<label>${esc(e.nama)}${area('e_' + e.id, d.e[e.id])}</label>`).join('')}
+  ${kelasXI(pilih.kelas) ? judul('Praktik Kerja Lapangan') + `<div class="grid md:grid-cols-2 gap-2">${[['dudi', 'Nama DU/DI'], ['lokasi', 'Lokasi'], ['bulan', 'Lamanya (bulan)'], ['nilai', 'Nilai'], ['ket', 'Keterangan']].map(([k, l]) => field('p_' + k, l, d.pkl[k])).join('')}</div>` : ''}
+  ${judul('Ketidakhadiran (hari)')}<div class="grid grid-cols-3 gap-2">${field('s', 'Sakit', d.s, 'number')}${field('i', 'Izin', d.i, 'number')}${field('a', 'Tanpa Keterangan', d.a, 'number')}</div>
+  ${judul('Catatan Wali Kelas')}${area('catatan', d.catatan)}
+  <button class="btn mt-4">Simpan nilai</button></form>`);
+}
+async function simpanNilai(e) {
+  e.preventDefault();
+  const f = data(e.target), d = rekam(pilih.siswa);
+  S.mapel.forEach(m => d.n[m.id] = [f['n_' + m.id], f['c_' + m.id]]);
+  S.ekskul.forEach(x => d.e[x.id] = f['e_' + x.id]);
+  if (kelasXI(pilih.kelas)) ['dudi', 'lokasi', 'bulan', 'nilai', 'ket'].forEach(k => d.pkl[k] = f['p_' + k]);
+  ['kokur', 's', 'i', 'a', 'catatan'].forEach(k => d[k] = f[k]);
+  await simpan(); alert('Nilai tersimpan');
+}
+
+// ---------- Backup ----------
+function backup() {
+  tambah(`<div class="card">Data hanya tersimpan di browser perangkat ini. Unduh backup secara rutin.<div class="mt-3 space-x-2"><button class="btn" onclick="ekspor()">Backup Data (.json)</button><label class="btn alt">Restore Data<input type="file" accept=".json" hidden onchange="pulih(this.files[0])"></label></div></div>`);
+}
+function ekspor() {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: 'application/json' }));
+  a.download = `backup-erapor-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click(); URL.revokeObjectURL(a.href);
+}
+async function pulih(f) {
+  try {
+    const x = JSON.parse(await f.text());
+    if (!['siswa', 'mapel', 'ekskul'].every(k => Array.isArray(x[k])) || !x.sekolah || !x.nilai) throw Error('bukan file backup e-Rapor');
+    if (!confirm('Semua data saat ini akan diganti. Lanjutkan?')) return;
+    S = { ...awal(), ...x }; await simpan(); buka('backup'); alert('Data dipulihkan');
+  } catch (e) { alert('Restore gagal: ' + e.message); }
+}
