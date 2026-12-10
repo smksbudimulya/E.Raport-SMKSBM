@@ -45,7 +45,7 @@ function status() {
   <table class="tbl"><tr><th>Nama</th>${kolom.map(k => `<th>${k}</th>`).join('')}</tr>${list.map(s => {
     const d = nilaiSiswa(s.id), n = mapel.filter(m => ada(d.n[m.id]?.[0])).length;
     const cek = { Nilai: `${tanda(n == mapel.length)} (${n}/${mapel.length})`, Absensi: tanda([d.s, d.i, d.a].every(ada)), Catatan: tanda(ada(d.catatan)), PKL: tanda(ada(d.pkl.dudi) && ada(d.pkl.nilai)), Kenaikan: tanda(ada(d.naik)), NISN: tanda(ada(s.nisn)) };
-    return `<tr><td><button class="text-blue-700 text-left" onclick="pilih.siswa='${s.id}';buka('input')">${esc(s.nama)}</button></td>${kolom.map(k => `<td>${cek[k]}</td>`).join('')}</tr>`;
+    return `<tr><td><button class="text-blue-700 text-left" onclick="pilih.siswa='${s.id}';pilih.mode='siswa';buka('input')">${esc(s.nama)}</button></td>${kolom.map(k => `<td>${cek[k]}</td>`).join('')}</tr>`;
   }).join('') || '<tr><td>Belum ada siswa.</td></tr>'}</table></div>`);
 }
 
@@ -90,7 +90,7 @@ async function gabungKelas(file) {
       (s.riwayat ||= {})[x.ta] = x.kelas;
       if (x.ta == S.ta) s.kelas = x.kelas;
       const d = x.nilai[id];
-      if (d) S.nilai[`${p}|${s.id}`] = { ...d, n: ubah(d.n, pm), e: ubah(d.e, pe) };
+      if (d) S.nilai[`${p}|${s.id}`] = { ...d, n: ubah(d.n, pm), sm: ubah(d.sm, pm), e: ubah(d.e, pe) };
     });
     if (x.ttd) S.ttd[`${p}|${x.kelas}`] = x.ttd;
     if (x.materi) (S.materi ||= {})[`${p}|${x.kelas}`] = ubah(x.materi, pm);

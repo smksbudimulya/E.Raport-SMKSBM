@@ -202,56 +202,40 @@ function pemilih(denganSiswa) {
   ${denganSiswa ? `<label>Siswa<select class="inp" onchange="pilih.siswa=this.value;buka(hal)">${opsi(list.map(s => [s.id, s.nama]), pilih.siswa)}</select></label>` : ''}</div>`);
   return list;
 }
-const KN = ['NISN', 'Nama', 'Mapel', 'Nilai', 'Capaian Kompetensi'];
 const KA = ['NISN', 'Nama', 'Sakit', 'Izin', 'Tanpa Keterangan', 'Catatan Wali Kelas'];
-function templatNilai(absen) {
-  const list = S.siswa.filter(s => s.kelas == pilih.kelas);
-  absen ? templat('absensi', KA, list.map(s => [s.nisn, s.nama]))
-    : templat('nilai', KN, list.flatMap(s => mapelUntuk(pilih.kelas).map(m => [s.nisn, s.nama, m.nama])));
+function templatNilai() {
+  templat('absensi', KA, S.siswa.filter(s => s.kelas == pilih.kelas).map(s => [s.nisn, s.nama]));
 }
 const cari = r => S.siswa.find(s => s.kelas == pilih.kelas && (r.NISN ? s.nisn == String(r.NISN).trim() : s.nama == r.Nama));
 const rekam = id => S.nilai[kunci(id)] ||= { n: {}, e: {}, pkl: {} };
-const imporNilai = r => {
-  const s = cari(r), m = S.mapel.find(m => m.nama == r.Mapel), v = String(r.Nilai).trim();
-  if (!s || !m || v === '' || !(+v >= 0 && +v <= 100)) return false;
-  rekam(s.id).n[m.id] = [v, r['Capaian Kompetensi']];
-  return true;
-};
 const imporAbsen = r => {
   const s = cari(r); if (!s) return false;
   return Object.assign(rekam(s.id), { s: r.Sakit, i: r.Izin, a: r['Tanpa Keterangan'], catatan: r['Catatan Wali Kelas'] });
 };
-function input() {
+function perSiswa() {
   const list = pemilih(true);
   if (!list.length) return tambah('<div class="card">Isi Data Siswa terlebih dahulu.</div>');
   const d = nilaiSiswa(pilih.siswa);
   const area = (n, v) => `<textarea class="inp" rows="2" name="${n}">${esc(v)}</textarea>`;
   const judul = t => `<h2 class="font-bold mt-4 mb-2">${t}</h2>`;
-  tambah(`<div class="card space-x-2">Nilai: ${tombolImpor('templatNilai()', 'imporNilai')}</div><div class="card space-x-2">Absensi: ${tombolImpor('templatNilai(true)', 'imporAbsen')}</div>
-  <form class="card" onsubmit="simpanMateri(event)"><details><summary class="font-bold cursor-pointer">Materi per mapel (cukup sekali untuk kelas ${esc(pilih.kelas)}, semester ini)</summary>
-  <div class="grid md:grid-cols-2 gap-2 my-3">${mapelUntuk(pilih.kelas).map(m => field(m.id, esc(m.nama), materiKelas(pilih.kelas)[m.id])).join('')}</div><button class="btn">Simpan materi</button></details></form>
+  tambah(`<div class="card space-x-2">Absensi: ${tombolImpor('templatNilai()', 'imporAbsen')}</div>
   <form class="card" onsubmit="simpanNilai(event)">
-  ${['Umum', 'Kejuruan'].map(k => judul('Kelompok Mata Pelajaran ' + k) + `<table class="tbl"><tr><th>Mapel</th><th class="w-24">Nilai</th><th>Capaian kompetensi</th></tr>${mapelUntuk(pilih.kelas).filter(m => m.kel == k).map(m => `<tr><td>${esc(m.nama)}</td><td><input class="inp" type="number" min="0" max="100" name="n_${m.id}" value="${esc(d.n[m.id]?.[0])}" oninput="isiOtomatis(this,'${m.id}')"></td><td><textarea class="inp" rows="2" name="c_${m.id}" data-auto="${esc(capaianAuto(d.n[m.id]?.[0], m, pilih.kelas))}">${esc(d.n[m.id]?.[1] || capaianAuto(d.n[m.id]?.[0], m, pilih.kelas))}</textarea></td></tr>`).join('')}</table>`).join('')}
   ${judul('Kokurikuler')}${area('kokur', d.kokur)}
   ${judul('Ekstrakurikuler (kosongkan jika tidak ikut)')}${S.ekskul.map(e => `<label>${esc(e.nama)}${area('e_' + e.id, d.e[e.id])}</label>`).join('')}
   ${kelasXI(pilih.kelas) ? judul('Praktik Kerja Lapangan') + `<div class="grid md:grid-cols-2 gap-2">${[['dudi', 'Nama DU/DI'], ['lokasi', 'Lokasi'], ['bulan', 'Lamanya (bulan)'], ['nilai', 'Nilai'], ['ket', 'Keterangan']].map(([k, l]) => field('p_' + k, l, d.pkl[k])).join('')}</div>` : ''}
   ${judul('Ketidakhadiran (hari)')}<div class="grid grid-cols-3 gap-2">${field('s', 'Sakit', d.s, 'number')}${field('i', 'Izin', d.i, 'number')}${field('a', 'Tanpa Keterangan', d.a, 'number')}</div>
   ${judul('Catatan Wali Kelas')}${area('catatan', d.catatan)}
   ${S.smt == 'Genap' ? judul('Keputusan kenaikan') + `<select class="inp" name="naik">${opsi([['', 'Belum diputuskan'], ...pilihanNaik(pilih.kelas).map(v => [v, v])], d.naik)}</select>` : ''}
-  <button class="btn mt-4">Simpan nilai</button></form>`);
+  <button class="btn mt-4">Simpan</button></form>`);
 }
 async function simpanNilai(e) {
   e.preventDefault();
   const f = data(e.target), d = rekam(pilih.siswa);
-  mapelUntuk(pilih.kelas).forEach(m => {
-    const c = f['c_' + m.id];
-    d.n[m.id] = [f['n_' + m.id], c === e.target['c_' + m.id].dataset.auto ? '' : c];
-  });
   S.ekskul.forEach(x => d.e[x.id] = f['e_' + x.id]);
   if (kelasXI(pilih.kelas)) ['dudi', 'lokasi', 'bulan', 'nilai', 'ket'].forEach(k => d.pkl[k] = f['p_' + k]);
   ['kokur', 's', 'i', 'a', 'catatan'].forEach(k => d[k] = f[k]);
   if (S.smt == 'Genap') d.naik = f.naik;
-  await simpan(); alert('Nilai tersimpan');
+  await simpan(); alert('Tersimpan');
 }
 
 // ---------- Backup ----------

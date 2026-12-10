@@ -87,7 +87,9 @@ async function imporMaster(file) {
     baca('Nilai').forEach(r => {
       const v = teks(r.Nilai); if (!v) return;
       const m = mapel(r), d = m && +v >= 0 && +v <= 100 && record(r);
-      d ? d.n[m.id] = [v, teks(r['Capaian Manual'])] : lewat++;
+      if (!d) return lewat++;
+      if (d.n[m.id]?.[0] != v) delete d.sm?.[m.id]; // rincian sumatif lama tidak berlaku lagi
+      d.n[m.id] = [v, teks(r['Capaian Manual'])];
     });
     baca('Rekap').forEach(r => {
       const isi = (peta, kol) => Object.entries(kol).forEach(([k, l]) => { if (teks(r[l])) peta[k] = teks(r[l]); });
