@@ -64,7 +64,7 @@ function pasangFoto(file) {
 
 function halRapor(s) {
   const d = nilaiSiswa(s.id), t = ttdKelas(), sk = S.sekolah;
-  const tabel = (head, rows) => `<table class="grid"><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows}</table>`;
+  const tabel = (head, rows, lebar = []) => `<table class="kotak"><colgroup>${lebar.map(w => `<col style="width:${w}">`).join('')}</colgroup><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows}</table>`;
   const mapel = ['Umum', 'Kejuruan'].map(k => `<tr><td colspan="4"><b>Mata Pelajaran ${k}</b></td></tr>` +
     S.mapel.filter(m => m.kel == k && d.n[m.id]?.[0]).map((m, i) => `<tr><td class="c">${i + 1}</td><td>${esc(m.nama)}</td><td class="c">${esc(d.n[m.id][0])}</td><td>${esc(d.n[m.id][1] || capaianAuto(d.n[m.id][0], m, s.kelas))}</td></tr>`).join('')).join('');
   const eks = S.ekskul.filter(e => d.e[e.id]).map((e, i) => `<tr><td class="c">${i + 1}</td><td>${esc(e.nama)}</td><td>${esc(d.e[e.id])}</td></tr>`).join('') || '<tr><td class="c">-</td><td>-</td><td>-</td></tr>';
@@ -74,14 +74,14 @@ function halRapor(s) {
   // thead membuat identitas berulang di setiap halaman cetak
   return `<section class="rapor">${wm()}<table><thead><tr><td style="border-bottom:1px solid #000"><table class="info">${info}</table></td></tr></thead><tbody><tr style="break-inside:auto"><td style="padding-top:12px">
   <h2 style="text-align:center;font-weight:bold;margin-bottom:8px">LAPORAN HASIL BELAJAR</h2>
-  ${tabel(['No', 'Mata Pelajaran', 'Nilai Akhir', 'Capaian Kompetensi'], mapel)}
-  ${tabel(['Kokurikuler'], `<tr><td>${esc(d.kokur || '-')}</td></tr>`)}
-  ${tabel(['No', 'Ekstrakurikuler', 'Keterangan'], eks)}
+  ${tabel(['No', 'Mata Pelajaran', 'Nilai Akhir', 'Capaian Kompetensi'], mapel, ['6%', '23%', '11%'])}
+  ${tabel(['Kokurikuler'], `<tr><td class="teks">${esc(d.kokur || '-')}</td></tr>`)}
+  ${tabel(['No', 'Ekstrakurikuler', 'Keterangan'], eks, ['6%', '30%'])}
   ${kelasXI(s.kelas) ? tabel(['Nama DU/DI', 'Lokasi', 'Lamanya (Bulan)', 'Nilai', 'Keterangan'], `<tr>${['dudi', 'lokasi', 'bulan', 'nilai', 'ket'].map(k => `<td>${esc(p[k] || '-')}</td>`).join('')}</tr>`) : ''}
-  ${tabel(['Ketidakhadiran', 'Hari'], [['Sakit', d.s], ['Izin', d.i], ['Tanpa Keterangan', d.a]].map(r => `<tr><td>${r[0]}</td><td style="width:20%">${esc(r[1] || 0)} hari</td></tr>`).join(''))}
-  ${tabel(['Catatan Wali Kelas'], `<tr><td style="height:40px">${esc(d.catatan)}</td></tr>`)}
+  <div class="duo">${tabel(['<span>Ketidakhadiran</span>'], [['Sakit', d.s], ['Izin', d.i], ['Tanpa Keterangan', d.a]].map(r => `<tr><td>${r[0]}</td><td>: ${esc(r[1] || 0)} hari</td></tr>`).join(''), ['60%', '40%']).replace('<th>', '<th colspan="2">')}
+  ${tabel(['Catatan Wali Kelas'], `<tr><td class="teks">${esc(d.catatan)}</td></tr>`)}</div>
   ${tabel(['Tanggapan Orang Tua/Wali Murid'], '<tr><td style="height:60px"></td></tr>')}
-  <table class="ttd" style="break-inside:avoid"><tr><td><br>Orang Tua/Wali Murid<div class="sp"></div>................................</td>
+  <table class="ttd" style="break-inside:avoid"><tr><td><br>Orang Tua Murid<div class="sp"></div>................................</td>
   <td><br>${t.kepsek ? blokKepsek() : ''}</td>
   <td>${esc(sk.kota || '..........')}, ${esc(t.tanggal || '..........')}<br>Wali Kelas<div class="sp"></div><b><u>${esc(t.wali || '................')}</u></b><br>NIP. ${esc(t.nip || '-')}</td></tr></table>
   </td></tr></tbody></table></section>`;
