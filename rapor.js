@@ -12,6 +12,7 @@ function cetak() {
   <div class="card noprint flex flex-wrap items-center gap-3 text-sm">
   <select class="inp !w-24" onchange="opsiCetak.kertas=this.value;buka('cetak')">${opsi([['A4', 'A4'], ['F4', 'F4']], o.kertas)}</select>
   ${[['identitas', 'Sertakan identitas murid'], ['semua', 'Semua siswa di kelas']].map(([k, l]) => `<span><input type="checkbox" ${o[k] ? 'checked' : ''} onchange="opsiCetak.${k}=this.checked;buka('cetak')"> ${l}</span>`).join('')}
+  <label>Foto 3x4 siswa terpilih<input type="file" accept="image/*" onchange="pasangFoto(this.files[0])"></label>
   <button class="btn" onclick="window.print()">Cetak / Simpan PDF</button></div>
   <style>@page{size:${o.kertas == 'F4' ? '215mm 330mm' : 'A4'};margin:12mm}</style>
   ${(o.semua ? list : list.filter(s => s.id == pilih.siswa)).map(s => (o.identitas ? halIdentitas(s) : '') + halRapor(s)).join('')}`);
@@ -25,18 +26,48 @@ async function simpanTtd(e) {
 const wm = () => S.sekolah.logo ? `<img class="wm" src="${esc(S.sekolah.logo)}">` : '';
 const blokKepsek = () => `Kepala Sekolah<div class="sp"></div><b><u>${esc(S.sekolah.kepsek || '................')}</u></b><br>NIP. ${esc(S.sekolah.nip || '-')}`;
 
+const SILUET = '<svg viewBox="0 0 30 40" width="100%" height="100%"><g fill="#a9a9a9"><circle cx="15" cy="13" r="7"/><path d="M0 40v-9l11-5v-8h8v8l11 5v9z"/></g></svg>';
+
 function halIdentitas(s) {
-  const baris = KOLOM.filter(([k]) => k != 'kelas').map(([k, l], i) => `<tr><td>${i + 1}.</td><td>${l}</td><td>:</td><td>${esc(s[k])}</td></tr>`).join('');
   const t = ttdKelas();
-  return `<section class="rapor">${wm()}<h2 class="c" style="font-weight:bold;font-size:14px;margin-bottom:12px">IDENTITAS MURID</h2><table class="id">${baris}</table>
-  ${t.kepsek ? `<div style="margin-left:60%">${esc(S.sekolah.kota)}, ${esc(s.ditgl)}<br>${blokKepsek()}</div>` : ''}</section>`;
+  // [nomor, label, nilai]; nilai null = judul kelompok tanpa titik dua
+  const rows = [
+    ['1.', 'Nama Lengkap', s.nama], ['2.', 'Nomor Induk/NISN', `${s.nis || '-'} / ${s.nisn || '-'}`],
+    ['3.', 'Tempat, Tanggal Lahir', [s.tempat, s.tgl].filter(Boolean).join(', ')], ['4.', 'Jenis Kelamin', s.jk],
+    ['5.', 'Agama', s.agama], ['6.', 'Status dalam Keluarga', s.status], ['7.', 'Anak ke', s.anak],
+    ['8.', 'Alamat Murid', s.alamat], ['9.', 'Nomor Telepon Rumah', s.telp], ['10.', 'Sekolah Asal', s.asal],
+    ['11.', 'Diterima di sekolah ini', ''], ['', 'Di kelas', s.dikelas], ['', 'Pada tanggal', s.ditgl],
+    ['12.', 'Nama Orang Tua', null], ['', 'a. Ayah', s.ayah], ['', 'b. Ibu', s.ibu],
+    ['13.', 'Alamat Orang Tua', s.alamatOrtu], ['', 'Nomor Telepon Rumah', s.telpOrtu],
+    ['14.', 'Pekerjaan Orang Tua :', null], ['', 'a. Ayah', s.kerjaAyah], ['', 'b. Ibu', s.kerjaIbu],
+    ['15.', 'Nama Wali Murid', s.wali], ['16.', 'Alamat Wali Murid', s.alamatWali], ['', '', null],
+    ['', 'Nomor Telepon Rumah', s.telpWali], ['17.', 'Pekerjaan Wali Murid', s.kerjaWali]
+  ].map(([n, l, v]) => `<tr><td>${n}</td><td>${l}</td><td>${v === null ? '' : ':'}</td><td>${esc(v)}</td></tr>`).join('');
+  return `<section class="rapor identitas">${wm()}<h2>IDENTITAS MURID</h2>
+  <table class="idm"><colgroup><col style="width:10.5mm"><col style="width:55.5mm"><col style="width:5mm"><col></colgroup>${rows}</table>
+  <div class="bawah"><div class="ttdm">Tanda Tangan Murid<div></div>( ........................ )</div>
+  <div class="foto">${s.foto ? `<img src="${esc(s.foto)}">` : SILUET}</div>
+  <div class="ks">${t.kepsek ? `${esc(S.sekolah.kota)}, ${esc(s.ditgl)}<br>${blokKepsek()}` : ''}</div></div></section>`;
+}
+
+function pasangFoto(file) {
+  const img = new Image();
+  img.onload = async () => {
+    const c = document.createElement('canvas'); c.width = 354; c.height = 472; // rasio 3x4
+    const k = Math.max(c.width / img.width, c.height / img.height), w = img.width * k, h = img.height * k;
+    c.getContext('2d').drawImage(img, (c.width - w) / 2, (c.height - h) / 2, w, h);
+    URL.revokeObjectURL(img.src);
+    S.siswa.find(s => s.id == pilih.siswa).foto = c.toDataURL('image/jpeg', 0.85);
+    await simpan(); buka('cetak');
+  };
+  img.src = URL.createObjectURL(file);
 }
 
 function halRapor(s) {
   const d = nilaiSiswa(s.id), t = ttdKelas(), sk = S.sekolah;
   const tabel = (head, rows) => `<table class="grid"><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows}</table>`;
   const mapel = ['Umum', 'Kejuruan'].map(k => `<tr><td colspan="4"><b>Mata Pelajaran ${k}</b></td></tr>` +
-    S.mapel.filter(m => m.kel == k && d.n[m.id]?.[0]).map((m, i) => `<tr><td class="c">${i + 1}</td><td>${esc(m.nama)}</td><td class="c">${esc(d.n[m.id][0])}</td><td>${esc(d.n[m.id][1])}</td></tr>`).join('')).join('');
+    S.mapel.filter(m => m.kel == k && d.n[m.id]?.[0]).map((m, i) => `<tr><td class="c">${i + 1}</td><td>${esc(m.nama)}</td><td class="c">${esc(d.n[m.id][0])}</td><td>${esc(d.n[m.id][1] || capaianAuto(d.n[m.id][0], m, s.kelas))}</td></tr>`).join('')).join('');
   const eks = S.ekskul.filter(e => d.e[e.id]).map((e, i) => `<tr><td class="c">${i + 1}</td><td>${esc(e.nama)}</td><td>${esc(d.e[e.id])}</td></tr>`).join('') || '<tr><td class="c">-</td><td>-</td><td>-</td></tr>';
   const p = d.pkl;
   const info = [['Nama Murid', s.nama, 'Kelas', s.kelas], ['NIS/NISN', `${s.nis || '-'} / ${s.nisn || '-'}`, 'Fase', /^\s*(X|10)(?![A-Z0-9])/i.test(s.kelas) ? 'E' : 'F'], ['Sekolah', sk.nama, 'Semester', S.smt == 'Ganjil' ? 1 : 2], ['Alamat', sk.alamat, 'Tahun Ajaran', S.ta]]
