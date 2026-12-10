@@ -243,6 +243,7 @@ async function simpanNilai(e) {
 // ---------- Backup ----------
 function backup() {
   tambah(`<div class="card">Data hanya tersimpan di browser perangkat ini. Unduh backup secara rutin.<div class="mt-3 space-x-2"><button class="btn" onclick="ekspor()">Backup Data (.json)</button><label class="btn alt">Restore Data<input type="file" accept=".json" hidden onchange="pulih(this.files[0])"></label></div></div>`);
+  kartuExcel();
 }
 function ekspor() {
   const a = document.createElement('a');
