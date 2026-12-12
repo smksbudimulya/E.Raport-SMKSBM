@@ -1,7 +1,7 @@
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-let db, S, hal = 'sekolah', pilih = { kelas: '', siswa: '' };
+let db, S, hal = 'beranda', pilih = { kelas: '', siswa: '' };
 
 const awal = () => ({
   sekolah: {}, ta: '2026/2027', smt: 'Ganjil', siswa: [], nilai: {}, ttd: {},
@@ -34,13 +34,14 @@ async function mulai() {
   } catch (e) { $('#main').textContent = 'Database browser tidak bisa dibuka: ' + e; }
 }
 
-const MENU = { sekolah: 'Sekolah & Semester', siswa: 'Data Siswa', master: 'Mapel & Ekskul', input: 'Input Nilai', status: 'Kelengkapan', cetak: 'TTD & Cetak', backup: 'Backup & Restore' };
+const MENU = { beranda: 'Beranda', sekolah: 'Sekolah & Semester', siswa: 'Data Siswa', master: 'Mapel & Ekskul', input: 'Input Nilai', status: 'Kelengkapan', cetak: 'TTD & Cetak', backup: 'Backup & Restore' };
 function buka(h) {
   hal = h;
+  merek();
   $('#periode').textContent = `${S.ta} ${S.smt}`;
   $('#nav').innerHTML = Object.entries(MENU).map(([k, v]) => `<button class="nav md:w-full ${k == h ? 'on' : ''}" onclick="buka('${k}')">${v}</button>`).join('');
   $('#main').innerHTML = `<h1 class="noprint text-xl font-bold mb-4">${MENU[h]}</h1>`;
-  ({ sekolah, siswa, master, input, status, cetak, backup })[h]();
+  ({ beranda, sekolah, siswa, master, input, status, cetak, backup })[h]();
 }
 const tambah = html => $('#main').insertAdjacentHTML('beforeend', html);
 const field = (k, l, v, type = 'text') => `<label>${l}<input class="inp" type="${type}" name="${k}" value="${esc(v)}"></label>`;

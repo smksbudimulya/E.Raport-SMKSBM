@@ -26,11 +26,11 @@ function perMapel() {
   <div class="md:col-span-2 flex flex-wrap gap-2"><button class="btn alt" onclick="unduhNilai()">Template Excel (semua mapel)</button><button class="btn alt" onclick="unduhNilai(pilih.mapel)">Template mapel ini</button>
   <label class="btn">Import Excel Nilai<input type="file" accept=".xlsx" hidden onchange="imporNilaiSheet(this.files[0])"></label></div></div>
   <div class="card"><p class="text-sm mb-2">Tersimpan otomatis. Blok nilai dari Excel bisa langsung di-paste ke tabel; tekan Enter untuk pindah ke bawah.</p>
-  <div class="overflow-x-auto"><table class="tbl" onpaste="tempel(event)" onkeydown="turun(event)"><tr><th>No</th><th class="min-w-[180px]">Nama Siswa</th>${KOL.map((k, i) => `<th>${i < 10 ? 'S' + (i + 1) : k}</th>`).join('')}<th>NA Materi</th><th>NA Akhir</th><th>Nilai Rapor</th><th class="min-w-[320px]">Deskripsi</th></tr>
+  <div class="gulir"><table class="tbl nil" onpaste="tempel(event)" onkeydown="turun(event)"><tr><th>No</th><th class="min-w-[180px]">Nama Siswa</th>${KOL.map((k, i) => `<th>${i < 10 ? 'S' + (i + 1) : k}</th>`).join('')}<th>NA Materi</th><th>NA Akhir</th><th>Nilai Rapor</th><th class="min-w-[320px]">Deskripsi</th></tr>
   ${list.map((s, i) => {
     const d = nilaiSiswa(s.id), v = sumatif(d, m.id), [lm, as] = hitung(v), n = d.n[m.id] || [];
     const auto = capaianAuto(n[0], m, pilih.kelas);
-    return `<tr data-id="${s.id}"><td>${i + 1}</td><td class="sticky left-0 bg-white">${esc(s.nama)}</td>${KOL.map((_, j) => sel(v[j] ?? '')).join('')}<td>${lm}</td><td>${as}</td><td class="font-bold">${esc(n[0])}</td><td><textarea class="inp" rows="2" data-auto="${esc(auto)}" onchange="simpanBaris(this.closest('tr'))">${esc(n[1] || auto)}</textarea></td></tr>`;
+    return `<tr data-id="${s.id}"><td>${i + 1}</td><td>${esc(s.nama)}</td>${KOL.map((_, j) => sel(v[j] ?? '')).join('')}<td>${lm}</td><td>${as}</td><td class="font-bold">${esc(n[0])}</td><td><textarea class="inp" rows="2" data-auto="${esc(auto)}" onchange="simpanBaris(this.closest('tr'))">${esc(n[1] || auto)}</textarea></td></tr>`;
   }).join('')}</table></div></div>`);
 }
 
