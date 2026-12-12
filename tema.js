@@ -14,24 +14,83 @@ window.alert = pesan => {
 // ---------- Identitas sekolah di sidebar ----------
 function merek() {
   const logo = $('#logoSb');
-  $('#namaSb').textContent = S.sekolah.nama || 'e-Rapor SMK';
+  $('#sekSb').textContent = S.sekolah.nama || '';
   logo.classList.toggle('hidden', !S.sekolah.logo);
   if (S.sekolah.logo) logo.src = S.sekolah.logo;
 }
 
-// ---------- Beranda ----------
+// ---------- Beranda (dashboard grafik) ----------
+const WARNA = ['#2f80ed', '#8892a0', '#3cc9a0'];
+const potong = (t, n) => t.length > n ? t.slice(0, n - 1) + '…' : t;
+
+function donut(segmen, tengah, sub, total) {
+  const jml = total || segmen.reduce((t, s) => t + s[0], 0) || 1, C = 2 * Math.PI * 42;
+  let geser = 0;
+  const busur = segmen.filter(s => s[0] > 0).map(([v, w]) => {
+    const len = v / jml * C, el = `<circle cx="60" cy="60" r="42" fill="none" stroke="${w}" stroke-width="14" stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-geser}" transform="rotate(-90 60 60)"/>`;
+    geser += len; return el;
+  }).join('');
+  return `<svg viewBox="0 0 120 120" class="w-full max-w-[170px] mx-auto"><circle cx="60" cy="60" r="42" fill="none" stroke="#e5eaf2" stroke-width="14"/>${busur}
+  <text x="60" y="${sub ? 60 : 67}" text-anchor="middle" font-size="22" font-weight="700" fill="#0f2a5c">${tengah}</text>${sub ? `<text x="60" y="75" text-anchor="middle" font-size="8" fill="#64748b">${sub}</text>` : ''}</svg>`;
+}
+
+function garis(titik) {
+  const W = 520, H = 230, L = 34, T = 12, gw = W - L - 12, gh = H - T - 66;
+  const x = i => titik.length > 1 ? L + gw * i / (titik.length - 1) : L + gw / 2, y = p => T + gh * (1 - p / 100);
+  let d = `M${x(0)} ${y(titik[0].p)}`;
+  titik.slice(1).forEach((t, i) => { const m = (x(i) + x(i + 1)) / 2; d += ` C${m} ${y(titik[i].p)} ${m} ${y(t.p)} ${x(i + 1)} ${y(t.p)}`; });
+  const dasar = T + gh;
+  return `<svg viewBox="0 0 ${W} ${H}" class="w-full"><defs><linearGradient id="gArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f80ed" stop-opacity=".25"/><stop offset="1" stop-color="#2f80ed" stop-opacity="0"/></linearGradient></defs>
+  ${[0, 25, 50, 75, 100].map(g => `<line x1="${L}" x2="${W - 12}" y1="${y(g)}" y2="${y(g)}" stroke="#e5eaf2"/><text x="${L - 6}" y="${y(g) + 3}" text-anchor="end" font-size="9" fill="#94a3b8">${g}%</text>`).join('')}
+  <path d="${d} L${x(titik.length - 1)} ${dasar} L${x(0)} ${dasar} Z" fill="url(#gArea)"/><path d="${d}" fill="none" stroke="#2f80ed" stroke-width="2.5"/>
+  ${titik.map((t, i) => `<circle cx="${x(i)}" cy="${y(t.p)}" r="4" fill="${t.p == 100 ? '#3cc9a0' : '#2f80ed'}" stroke="#fff" stroke-width="2"><title>${esc(t.n)}: ${t.p}%</title></circle>
+  <text transform="translate(${x(i)} ${dasar + 12}) rotate(-35)" text-anchor="end" font-size="9" fill="#64748b">${esc(potong(t.n, 16))}</text>`).join('')}</svg>`;
+}
+
+function batang(data) {
+  const W = 300, H = 200, L = 26, T = 18, gw = W - L - 8, gh = H - T - 56, maks = Math.max(...data.map(b => b.v), 1);
+  const lebar = Math.min(34, gw / data.length * 0.6), y = v => T + gh * (1 - v / maks);
+  return `<svg viewBox="0 0 ${W} ${H}" class="w-full">${[0, .5, 1].map(g => `<line x1="${L}" x2="${W - 8}" y1="${y(maks * g)}" y2="${y(maks * g)}" stroke="#e5eaf2"/><text x="${L - 4}" y="${y(maks * g) + 3}" text-anchor="end" font-size="9" fill="#94a3b8">${Math.round(maks * g)}</text>`).join('')}
+  ${data.map((b, i) => { const cx = L + gw * (i + .5) / data.length; return `<rect x="${cx - lebar / 2}" y="${y(b.v)}" width="${lebar}" height="${T + gh - y(b.v)}" rx="3" fill="${WARNA[i % 3]}"/>
+  <text x="${cx}" y="${y(b.v) - 4}" text-anchor="middle" font-size="10" font-weight="700" fill="#0f2a5c">${b.v}</text>
+  <text transform="translate(${cx} ${T + gh + 12}) rotate(-35)" text-anchor="end" font-size="9" fill="#64748b">${esc(potong(b.n, 12))}</text>`; }).join('')}</svg>`;
+}
+
 function beranda() {
-  const baris = daftarKelas().map(k => {
-    const siswa = S.siswa.filter(s => s.kelas == k), mapel = mapelUntuk(k);
-    const isi = siswa.reduce((t, s) => t + mapel.filter(m => !kosong(nilaiSiswa(s.id).n[m.id]?.[0])).length, 0);
-    const total = siswa.length * mapel.length;
-    return { k, jml: siswa.length, persen: total ? Math.floor(isi / total * 100) : 0 };
+  const kartuKecil = (j, a) => `<div class="bg-white rounded-2xl shadow-sm p-4"><div class="text-xs text-slate-500">${j}</div><div class="text-2xl font-bold text-blue-900">${a}</div></div>`;
+  const kelas = daftarKelas();
+  tambah(`<div class="grid grid-cols-3 gap-4 mb-4">${kartuKecil('Siswa', S.siswa.length)}${kartuKecil('Kelas', kelas.length)}${kartuKecil('Mata pelajaran', S.mapel.length)}</div>`);
+  if (!S.siswa.length) return tambah('<div class="card">Belum ada siswa. Mulai dari menu Data Siswa.</div>');
+
+  const per = S.mapel.map(m => {
+    let tot = 0, isi = 0;
+    S.siswa.forEach(s => { if (mapelUntuk(s.kelas).includes(m)) { tot++; if (!kosong(nilaiSiswa(s.id).n[m.id]?.[0])) isi++; } });
+    return { n: m.nama, tot, isi, p: tot ? Math.round(isi / tot * 100) : 0 };
+  }).filter(x => x.tot);
+  const T = per.reduce((t, x) => t + x.tot, 0), I = per.reduce((t, x) => t + x.isi, 0), persen = T ? Math.round(I / T * 100) : 0;
+  const lengkap = f => Math.round(S.siswa.filter(f).length / S.siswa.length * 100);
+  const ada = v => !kosong(v);
+  const pil = [[persen, 'Nilai terisi', '#2f80ed'], [lengkap(s => { const d = nilaiSiswa(s.id); return [d.s, d.i, d.a].every(ada); }), 'Absensi terisi', '#3cc9a0'],
+    [lengkap(s => ada(nilaiSiswa(s.id).catatan)), 'Catatan wali kelas', '#8892a0'], [lengkap(s => ada(s.nisn)), 'NISN terisi', '#2f80ed']];
+  const perKelas = kelas.map(k => {
+    const sw = S.siswa.filter(s => s.kelas == k), mp = mapelUntuk(k), tot = sw.length * mp.length;
+    const isi = sw.reduce((t, s) => t + mp.filter(m => ada(nilaiSiswa(s.id).n[m.id]?.[0])).length, 0);
+    return { n: k, v: sw.length, p: tot ? Math.floor(isi / tot * 100) : 0 };
   });
-  const kartu = (judul, angka) => `<div class="card !mb-0"><div class="text-sm text-slate-500">${judul}</div><div class="text-3xl font-bold text-blue-900">${angka}</div></div>`;
-  tambah(`<div class="grid grid-cols-3 gap-3 mb-4">${kartu('Siswa', S.siswa.length)}${kartu('Kelas', baris.length)}${kartu('Mata pelajaran', S.mapel.length)}</div>
-  <div class="card"><h2 class="font-bold mb-3">Kelengkapan nilai per kelas</h2>${baris.map((b, i) => `<button class="block w-full text-left mb-3" onclick="bukaKelas(${i})">
-    <div class="flex justify-between text-sm"><span>${esc(b.k)} (${b.jml} siswa)</span><span>${b.persen}%</span></div>
-    <div class="h-2 bg-slate-200 rounded"><div class="h-2 rounded ${b.persen == 100 ? 'bg-green-600' : 'bg-blue-700'}" style="width:${b.persen}%"></div></div></button>`).join('') || '<p class="text-sm">Belum ada siswa. Mulai dari menu Data Siswa.</p>'}</div>`);
+  const jk = { L: 0, P: 0, '?': 0 };
+  S.siswa.forEach(s => jk[/^l/i.test(s.jk) ? 'L' : /^p/i.test(s.jk) ? 'P' : '?']++);
+  const kartu = (judul, isi, kaki) => `<div class="bg-white rounded-2xl shadow-sm p-4"><h3 class="text-[11px] font-bold tracking-wide uppercase text-slate-700 mb-3">${judul}</h3>${isi}${kaki ? `<div class="mt-3 text-center"><span class="inline-block px-6 py-1 text-[11px] rounded-full bg-slate-200 text-slate-600">${kaki}</span></div>` : ''}</div>`;
+  const rata = per.length ? Math.round(per.reduce((t, x) => t + x.p, 0) / per.length) : 0;
+  const legenda = (w, t, v) => `<div class="flex items-center gap-2 text-xs"><span class="w-2.5 h-2.5 rounded-full" style="background:${w}"></span>${t}<b class="ml-auto">${v}</b></div>`;
+
+  tambah(`<div class="grid gap-4 lg:grid-cols-[1.5fr_1fr_1fr]">
+  ${kartu('Pengisian nilai per mapel', garis(per), 'Rata-rata ' + rata + '% per mapel')}
+  ${kartu('Kelengkapan nilai', donut([[persen, '#3cc9a0']], persen + '%', 'terisi', 100), `${I} dari ${T} nilai`)}
+  ${kartu('Siswa per kelas', batang(perKelas), kelas.length + ' kelas')}
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 content-start">${pil.map(([p, l, w]) => `<div class="flex items-center gap-3 bg-white rounded-full shadow-sm pr-4"><span class="w-12 h-12 rounded-full text-white text-sm font-bold flex items-center justify-center shrink-0" style="background:${w}">${p}%</span><span class="text-sm font-semibold">${l}</span></div>`).join('')}</div>
+  ${kartu('Progres per kelas', perKelas.map((b, i) => `<button class="block w-full text-left mb-3" onclick="bukaKelas(${i})"><div class="flex items-center gap-2 text-xs mb-1"><span class="w-2.5 h-2.5 rounded-full" style="background:${WARNA[i % 3]}"></span>${esc(b.n)}<b class="ml-auto">${b.p}%</b></div><div class="h-2 rounded bg-slate-200"><div class="h-2 rounded" style="width:${b.p}%;background:${WARNA[i % 3]}"></div></div></button>`).join(''))}
+  ${kartu('Komposisi siswa', `<div class="flex items-center gap-4"><div class="w-1/2">${donut([[jk.L, '#2f80ed'], [jk.P, '#3cc9a0'], [jk['?'], '#8892a0']], S.siswa.length, 'siswa')}</div><div class="flex-1 space-y-2">${legenda('#2f80ed', 'Laki-laki', jk.L)}${legenda('#3cc9a0', 'Perempuan', jk.P)}${jk['?'] ? legenda('#8892a0', 'Belum diisi', jk['?']) : ''}</div></div>`)}
+  </div>`);
 }
 function bukaKelas(i) { pilih.kelas = daftarKelas()[i]; buka('status'); }
 
