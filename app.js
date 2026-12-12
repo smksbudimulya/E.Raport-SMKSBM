@@ -39,7 +39,7 @@ function buka(h) {
   hal = h;
   merek();
   $('#periode').textContent = `${S.ta} ${S.smt}`;
-  $('#nav').innerHTML = Object.entries(MENU).map(([k, v]) => `<button class="nav md:w-full ${k == h ? 'on' : ''}" onclick="buka('${k}')">${v}</button>`).join('');
+  $('#nav').innerHTML = Object.entries(MENU).map(([k, v]) => `<button class="nav flex items-center gap-2 md:w-full ${k == h ? 'on' : ''}" onclick="buka('${k}')">${ikon(k)}${v}</button>`).join('');
   $('#main').innerHTML = `<h1 class="noprint text-xl font-bold mb-4">${MENU[h]}</h1>`;
   ({ beranda, sekolah, siswa, master, input, status, cetak, backup })[h]();
 }
