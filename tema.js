@@ -59,6 +59,7 @@ function batang(data) {
 function beranda() {
   const kartuKecil = (j, a) => `<div class="bg-white rounded-2xl shadow-sm p-4"><div class="text-xs text-slate-500">${j}</div><div class="text-2xl font-bold text-blue-900">${a}</div></div>`;
   const kelas = daftarKelas();
+  if (S.siswa.length) tambah(bannerBackup());
   tambah(`<div class="grid grid-cols-3 gap-4 mb-4">${kartuKecil('Siswa', S.siswa.length)}${kartuKecil('Kelas', kelas.length)}${kartuKecil('Mata pelajaran', S.mapel.length)}</div>`);
   if (!S.siswa.length) return tambah('<div class="card">Belum ada siswa. Mulai dari menu Data Siswa.</div>');
 
@@ -106,3 +107,15 @@ const IKON = {
   backup: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>'
 };
 const ikon = k => `<svg class="shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${IKON[k] || ''}</svg>`;
+
+// ---------- Pengingat backup ----------
+function infoBackup() {
+  if (!S.backupTerakhir) return { teks: 'Belum pernah backup. Data hanya tersimpan di browser ini.', lama: true };
+  const hari = Math.floor((Date.now() - S.backupTerakhir) / 864e5);
+  return { teks: 'Backup terakhir: ' + (hari < 1 ? 'hari ini' : hari + ' hari lalu') + (hari > 7 ? '. Sudah waktunya backup lagi.' : '.'), lama: hari > 7 };
+}
+function bannerBackup() {
+  const { teks, lama } = infoBackup();
+  return `<div class="noprint flex flex-wrap items-center gap-3 rounded-2xl px-4 py-3 mb-4 text-sm ${lama ? 'bg-amber-50 border border-amber-300 text-amber-900' : 'bg-white shadow-sm text-slate-600'}">
+  <span class="flex-1">${teks}</span><button class="btn ${lama ? '' : 'alt'}" onclick="ekspor()">Backup sekarang</button></div>`;
+}

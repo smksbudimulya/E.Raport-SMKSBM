@@ -1,10 +1,32 @@
 let opsiCetak = { kertas: 'A4', identitas: false, semua: false };
 const ttdKelas = () => S.ttd[`${S.ta}|${S.smt}|${pilih.kelas}`] || { kepsek: S.smt == 'Genap' };
 
+// data yang masih kosong pada siswa: nilai mapel dan absensi
+function kurang(s) {
+  const d = nilaiSiswa(s.id);
+  return { nilai: mapelUntuk(s.kelas).filter(m => kosong(d.n[m.id]?.[0])), absensi: ![d.s, d.i, d.a].every(v => !kosong(v)) };
+}
+function peringatan(target) {
+  const belum = target.map(s => [s, kurang(s)]).filter(([, k]) => k.nilai.length || k.absensi);
+  window.belumCetak = belum.length;
+  if (!belum.length) return '<div class="noprint card text-sm !bg-green-50 !border-green-300 text-green-900">Semua nilai dan absensi siswa yang akan dicetak sudah lengkap.</div>';
+  return `<div class="noprint card !bg-amber-50 !border-amber-300 text-sm text-amber-900"><b>${belum.length} siswa belum lengkap.</b> Klik nama untuk melengkapi.<ul class="mt-2 space-y-1">${belum.map(([s, k]) => `<li><button class="text-blue-800 underline" onclick="lengkapi('${s.id}')">${esc(s.nama)}</button>: ${[k.nilai.length ? 'nilai ' + k.nilai.map(m => esc(m.nama)).join(', ') : '', k.absensi ? 'absensi' : ''].filter(Boolean).join('; ')}</li>`).join('')}</ul></div>`;
+}
+function lengkapi(id) {
+  const k = kurang(S.siswa.find(s => s.id == id));
+  pilih.siswa = id;
+  if (k.nilai.length) { pilih.mode = 'mapel'; pilih.mapel = k.nilai[0].id; } else pilih.mode = 'siswa';
+  buka('input');
+}
+function cetakAman() {
+  if (window.belumCetak && !confirm(`${window.belumCetak} siswa masih belum lengkap. Tetap cetak?`)) return;
+  window.print();
+}
+
 function cetak() {
   const list = pemilih(true);
   if (!list.length) return tambah('<div class="card">Isi Data Siswa terlebih dahulu.</div>');
-  const t = ttdKelas(), o = opsiCetak;
+  const t = ttdKelas(), o = opsiCetak, target = o.semua ? list : list.filter(s => s.id == pilih.siswa);
   tambah(`<form class="card noprint grid md:grid-cols-3 gap-3" onsubmit="simpanTtd(event)">
   ${field('wali', 'Wali Kelas', t.wali)}${field('nip', 'NIP Wali Kelas', t.nip)}${field('tanggal', 'Tanggal rapor (mis. 19 Desember 2026)', t.tanggal)}
   <label class="!text-sm"><input type="checkbox" name="kepsek" onchange="this.form.requestSubmit()" ${t.kepsek ? 'checked' : ''}> Tampilkan TTD Kepala Sekolah (kelas & semester ini)</label>
@@ -13,9 +35,10 @@ function cetak() {
   <select class="inp !w-24" onchange="opsiCetak.kertas=this.value;buka('cetak')">${opsi([['A4', 'A4'], ['F4', 'F4']], o.kertas)}</select>
   ${[['identitas', 'Sertakan identitas murid'], ['semua', 'Semua siswa di kelas']].map(([k, l]) => `<span><input type="checkbox" ${o[k] ? 'checked' : ''} onchange="opsiCetak.${k}=this.checked;buka('cetak')"> ${l}</span>`).join('')}
   <label>Foto 3x4 siswa terpilih<input type="file" accept="image/*" onchange="pasangFoto(this.files[0])"></label>
-  <button class="btn" onclick="window.print()">Cetak / Simpan PDF</button></div>
+  <button class="btn" onclick="cetakAman()">Cetak / Simpan PDF</button></div>
+  ${peringatan(target)}
   <style>@page{size:${o.kertas == 'F4' ? '215mm 330mm' : 'A4'};margin:12mm}</style>
-  ${(o.semua ? list : list.filter(s => s.id == pilih.siswa)).map(s => (o.identitas ? halIdentitas(s) : '') + halRapor(s)).join('')}`);
+  ${target.map(s => (o.identitas ? halIdentitas(s) : '') + halRapor(s)).join('')}`);
 }
 async function simpanTtd(e) {
   e.preventDefault();

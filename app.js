@@ -241,15 +241,17 @@ async function simpanNilai(e) {
 
 // ---------- Backup ----------
 function backup() {
-  tambah(`<div class="card">Data hanya tersimpan di browser perangkat ini. Unduh backup secara rutin.<div class="mt-3 space-x-2"><button class="btn" onclick="ekspor()">Backup Data (.json)</button><label class="btn alt">Restore Data<input type="file" accept=".json" hidden onchange="pulih(this.files[0])"></label></div></div>`);
+  tambah(`<div class="card">Data hanya tersimpan di browser perangkat ini. Unduh backup secara rutin.<div class="mt-1 font-medium">${infoBackup().teks}</div><div class="mt-3 space-x-2"><button class="btn" onclick="ekspor()">Backup Data (.json)</button><label class="btn alt">Restore Data<input type="file" accept=".json" hidden onchange="pulih(this.files[0])"></label></div></div>`);
   kartuKelas();
   kartuExcel();
 }
 function ekspor() {
+  S.backupTerakhir = Date.now(); simpan();
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: 'application/json' }));
   a.download = `backup-erapor-${new Date().toISOString().slice(0, 10)}.json`;
   a.click(); URL.revokeObjectURL(a.href);
+  alert('Backup diunduh'); if (hal == 'beranda' || hal == 'backup') buka(hal);
 }
 async function pulih(f) {
   try {
