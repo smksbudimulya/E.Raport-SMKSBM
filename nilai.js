@@ -10,8 +10,39 @@ const sumatif = (d, id) => d.sm?.[id] || [d.n[id]?.[0] ?? ''];
 function input() {
   const tab = (m, t) => `<button class="btn ${pilih.mode == m ? '' : 'alt'}" onclick="pilih.mode='${m}';buka('input')">${t}</button>`;
   pilih.mode ||= 'mapel';
-  tambah(`<div class="noprint flex gap-2 mb-4">${tab('mapel', 'Nilai per Mapel (semua siswa)')}${tab('siswa', 'Absensi, Ekskul & Catatan per Siswa')}</div>`);
-  pilih.mode == 'mapel' ? perMapel() : perSiswa();
+  tambah(`<div class="noprint flex flex-wrap gap-2 mb-4">${tab('mapel', 'Nilai per Mapel')}${tab('absen', 'Absensi & Catatan')}${tab('siswa', 'Kokurikuler, Ekskul & PKL')}</div>`);
+  ({ mapel: perMapel, absen: perAbsen, siswa: perSiswa })[pilih.mode]();
+}
+const kkm = () => S.kkm ?? 75;
+async function ubahKkm(v) { S.kkm = Math.max(0, Math.min(100, +v || 0)); await simpan(); buka('input'); }
+function ringkasan() {
+  const el = $('#ringkas');
+  if (!el) return;
+  const v = S.siswa.filter(s => s.kelas == pilih.kelas).map(s => nilaiSiswa(s.id).n[pilih.mapel]?.[0]).filter(x => !kosong(x)).map(Number);
+  const chip = (j, a, w = '') => `<span class="px-3 py-1 rounded-full bg-white shadow-sm ${w}">${j}: <b>${a}</b></span>`;
+  const rendah = v.filter(x => x < kkm()).length;
+  el.innerHTML = v.length ? chip('Terisi', v.length) + chip('Rata-rata', (v.reduce((a, b) => a + b, 0) / v.length).toFixed(1)) + chip('Tertinggi', Math.max(...v)) + chip('Terendah', Math.min(...v)) + chip('Di bawah ' + kkm(), rendah, rendah ? 'text-red-700' : '') : '<span class="text-slate-500">Belum ada nilai.</span>';
+}
+
+function perAbsen() {
+  const list = pemilih(false);
+  if (!list.length) return tambah('<div class="card">Isi Data Siswa terlebih dahulu.</div>');
+  const genap = S.smt == 'Genap';
+  const sel = (k, v) => `<td class="!p-0"><input class="w-16 px-1 py-1.5 text-center" inputmode="numeric" data-k="${k}" value="${esc(v)}" onchange="simpanAbsen(this.closest('tr'))"></td>`;
+  tambah(`<div class="card space-x-2">Import absensi: ${tombolImpor('templatNilai()', 'imporAbsen')}</div>
+  <div class="card"><p class="text-sm mb-2">Tersimpan otomatis. Isi 0 bila nihil. Blok angka dari Excel bisa di-paste ke kolom Sakit, Izin, dan Alpa; Enter pindah ke bawah.</p>
+  <div class="gulir"><table class="tbl nil" onpaste="tempel(event)" onkeydown="turun(event)"><tr><th>No</th><th class="min-w-[180px]">Nama Siswa</th><th>Sakit</th><th>Izin</th><th>Alpa</th><th class="min-w-[320px]">Catatan Wali Kelas</th>${genap ? '<th class="min-w-[190px]">Keputusan</th>' : ''}</tr>
+  ${list.map((s, i) => { const d = nilaiSiswa(s.id); return `<tr data-id="${s.id}" data-simpan="simpanAbsen"><td>${i + 1}</td><td>${esc(s.nama)}</td>${sel('s', d.s)}${sel('i', d.i)}${sel('a', d.a)}<td><textarea class="inp" rows="1" data-k="catatan" onchange="simpanAbsen(this.closest('tr'))">${esc(d.catatan)}</textarea></td>${genap ? `<td><select class="inp" data-k="naik" onchange="simpanAbsen(this.closest('tr'))">${opsi([['', 'Belum diputuskan'], ...pilihanNaik(pilih.kelas).map(v => [v, v])], d.naik)}</select></td>` : ''}</tr>`; }).join('')}</table></div></div>`);
+}
+async function simpanAbsen(tr) {
+  const v = k => tr.querySelector(`[data-k="${k}"]`)?.value.trim() ?? '';
+  let sah = true;
+  tr.querySelectorAll('input').forEach(x => { const ok = /^\d{0,3}$/.test(x.value.trim()); x.style.background = ok ? '' : '#fecaca'; sah &&= ok; });
+  if (!sah) return;
+  const d = rekam(tr.dataset.id);
+  d.s = v('s'); d.i = v('i'); d.a = v('a'); d.catatan = v('catatan');
+  if (S.smt == 'Genap') d.naik = v('naik');
+  await simpan();
 }
 
 function perMapel() {
@@ -23,6 +54,7 @@ function perMapel() {
   const sel = v => `<td class="!p-0"><input class="w-14 px-1 py-1.5 text-center" inputmode="decimal" value="${esc(v)}" onchange="simpanBaris(this.closest('tr'))"></td>`;
   tambah(`<div class="card grid md:grid-cols-2 gap-3"><label>Mata pelajaran<select class="inp" onchange="pilih.mapel=this.value;buka('input')">${opsi(mapel.map(x => [x.id, x.nama]), m.id)}</select></label>
   <label>Materi (dipakai di deskripsi)<input class="inp" value="${esc(materiKelas(pilih.kelas)[m.id])}" onchange="ubahMateri(this.value)"></label>
+  <label>Batas minimal nilai (KKM)<input class="inp" type="number" min="0" max="100" value="${kkm()}" onchange="ubahKkm(this.value)"></label>
   <div class="md:col-span-2 flex flex-wrap gap-2"><button class="btn alt" onclick="unduhNilai()">Template Excel (semua mapel)</button><button class="btn alt" onclick="unduhNilai(pilih.mapel)">Template mapel ini</button>
   <label class="btn">Import Excel Nilai<input type="file" accept=".xlsx" hidden onchange="imporNilaiSheet(this.files[0])"></label></div></div>
   <div class="card"><p class="text-sm mb-2">Tersimpan otomatis. Blok nilai dari Excel bisa langsung di-paste ke tabel; tekan Enter untuk pindah ke bawah.</p>
@@ -30,8 +62,9 @@ function perMapel() {
   ${list.map((s, i) => {
     const d = nilaiSiswa(s.id), v = sumatif(d, m.id), [lm, as] = hitung(v), n = d.n[m.id] || [];
     const auto = capaianAuto(n[0], m, pilih.kelas);
-    return `<tr data-id="${s.id}"><td>${i + 1}</td><td>${esc(s.nama)}</td>${KOL.map((_, j) => sel(v[j] ?? '')).join('')}<td>${lm}</td><td>${as}</td><td class="font-bold">${esc(n[0])}</td><td><textarea class="inp" rows="2" data-auto="${esc(auto)}" onchange="simpanBaris(this.closest('tr'))">${esc(n[1] || auto)}</textarea></td></tr>`;
-  }).join('')}</table></div></div>`);
+    return `<tr data-id="${s.id}" data-simpan="simpanBaris"><td>${i + 1}</td><td>${esc(s.nama)}</td>${KOL.map((_, j) => sel(v[j] ?? '')).join('')}<td>${lm}</td><td>${as}</td><td class="font-bold ${!kosong(n[0]) && +n[0] < kkm() ? 'rendah' : ''}">${esc(n[0])}</td><td><textarea class="inp" rows="2" data-auto="${esc(auto)}" onchange="simpanBaris(this.closest('tr'))">${esc(n[1] || auto)}</textarea></td></tr>`;
+  }).join('')}</table></div><div id="ringkas" class="mt-3 flex flex-wrap gap-2 text-sm"></div></div>`);
+  ringkasan();
 }
 
 async function simpanBaris(tr) {
@@ -45,6 +78,8 @@ async function simpanBaris(tr) {
   const auto = capaianAuto(akhir, S.mapel.find(m => m.id == id), pilih.kelas);
   [lm, as, akhir].forEach((x, i) => tr.cells[14 + i].textContent = x);
   area.dataset.auto = auto; area.value = (akhir !== '' && manual) || auto;
+  tr.cells[16].classList.toggle('rendah', akhir !== '' && +akhir < kkm());
+  ringkasan();
   await simpan();
 }
 async function ubahMateri(v) {
@@ -61,7 +96,7 @@ function tempel(e) {
     if (!tr) return;
     const kotak = tr.querySelectorAll('input');
     baris.split('\t').forEach((v, i) => { if (kotak[mulaiKol + i]) kotak[mulaiKol + i].value = v; });
-    simpanBaris(tr); tr = tr.nextElementSibling;
+    window[tr.dataset.simpan](tr); tr = tr.nextElementSibling;
   });
 }
 function turun(e) {

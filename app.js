@@ -104,8 +104,16 @@ const imporSiswa = r => {
 };
 function siswa() {
   tambah(`<div class="card space-x-2">${tombolImpor("templat('siswa',KOLOM.map(k=>k[1]))", 'imporSiswa')}<button class="btn" onclick="formSiswa()">Tambah siswa</button></div><div id="fs"></div>
-  <div class="card overflow-x-auto"><table class="tbl"><tr><th>Nama</th><th>NISN</th><th>Kelas</th><th>Aksi</th></tr>
-  ${S.siswa.map(s => `<tr><td>${esc(s.nama)}</td><td>${esc(s.nisn)}</td><td>${esc(s.kelas)}</td><td><button class="text-blue-700 mr-3" onclick="formSiswa('${s.id}')">Ubah</button><button class="text-red-700" onclick="hapus('siswa','${s.id}')">Hapus</button></td></tr>`).join('') || '<tr><td colspan="4">Belum ada siswa. Unduh template, isi, lalu import.</td></tr>'}</table></div>`);
+  <div class="card"><div class="flex flex-wrap gap-2 mb-3"><input class="inp !w-64" placeholder="Cari nama atau NISN" value="${esc(pilih.cari)}" oninput="pilih.cari=this.value;tabelSiswa()">
+  <select class="inp !w-56" onchange="pilih.fk=this.value;tabelSiswa()">${opsi([['', 'Semua kelas'], ...daftarKelas().map(k => [k, k])], pilih.fk)}</select><span id="jmlSiswa" class="text-sm text-slate-500 self-center"></span></div>
+  <div class="overflow-x-auto"><table class="tbl" id="tbSiswa"></table></div></div>`);
+  tabelSiswa();
+}
+function tabelSiswa() {
+  const q = (pilih.cari || '').toLowerCase().trim();
+  const cocok = S.siswa.filter(s => (!pilih.fk || s.kelas == pilih.fk) && (!q || `${s.nama} ${s.nisn}`.toLowerCase().includes(q)));
+  $('#jmlSiswa').textContent = `${cocok.length} dari ${S.siswa.length} siswa` + (cocok.length > 100 ? ' (100 pertama, persempit pencarian)' : '');
+  $('#tbSiswa').innerHTML = '<tr><th>Nama</th><th>NISN</th><th>Kelas</th><th>Aksi</th></tr>' + (cocok.slice(0, 100).map(s => `<tr><td>${esc(s.nama)}</td><td>${esc(s.nisn)}</td><td>${esc(s.kelas)}</td><td class="whitespace-nowrap"><button class="text-blue-700 mr-3" onclick="formSiswa('${s.id}')">Ubah</button><button class="text-red-700" onclick="hapus('siswa','${s.id}')">Hapus</button></td></tr>`).join('') || '<tr><td colspan="4">Tidak ada siswa yang cocok.</td></tr>');
 }
 function formSiswa(id = '') {
   const s = S.siswa.find(x => x.id == id) || {};
@@ -137,6 +145,7 @@ const imporEkskul = r => {
   return S.ekskul.push({ id: uid(), nama });
 };
 function master() {
+  if (!S.cekMapel) { S.cekMapel = true; simpan(); }
   const blok = (jenis, judul, list, extra, imp, kol) => tambah(`<div class="card"><h2 class="font-bold mb-2">${judul}</h2>
   <form class="flex flex-wrap gap-2 mb-3" onsubmit="tambahMaster(event,'${jenis}')"><input class="inp !w-64" name="nama" placeholder="Nama" required>${extra}<button class="btn">Tambah</button>${tombolImpor(`templat('${jenis}',${kol})`, imp)}</form>
   <table class="tbl">${list.map(m => `<tr><td>${esc(m.nama)}</td><td>${esc(m.kel || '')}</td><td class="w-32"><button class="text-blue-700 mr-3" onclick="ubahNama('${jenis}','${m.id}',this)">Ubah</button><button class="text-red-700" onclick="hapus('${jenis}','${m.id}')">Hapus</button></td></tr>`).join('')}</table></div>`);
@@ -219,14 +228,10 @@ function perSiswa() {
   const d = nilaiSiswa(pilih.siswa);
   const area = (n, v) => `<textarea class="inp" rows="2" name="${n}">${esc(v)}</textarea>`;
   const judul = t => `<h2 class="font-bold mt-4 mb-2">${t}</h2>`;
-  tambah(`<div class="card space-x-2">Absensi: ${tombolImpor('templatNilai()', 'imporAbsen')}</div>
-  <form class="card" onsubmit="simpanNilai(event)">
+  tambah(`<form class="card" onsubmit="simpanNilai(event)">
   ${judul('Kokurikuler')}${area('kokur', d.kokur)}
   ${judul('Ekstrakurikuler (kosongkan jika tidak ikut)')}${S.ekskul.map(e => `<label>${esc(e.nama)}${area('e_' + e.id, d.e[e.id])}</label>`).join('')}
   ${kelasXI(pilih.kelas) ? judul('Praktik Kerja Lapangan') + `<div class="grid md:grid-cols-2 gap-2">${[['dudi', 'Nama DU/DI'], ['lokasi', 'Lokasi'], ['bulan', 'Lamanya (bulan)'], ['nilai', 'Nilai'], ['ket', 'Keterangan']].map(([k, l]) => field('p_' + k, l, d.pkl[k])).join('')}</div>` : ''}
-  ${judul('Ketidakhadiran (hari)')}<div class="grid grid-cols-3 gap-2">${field('s', 'Sakit', d.s, 'number')}${field('i', 'Izin', d.i, 'number')}${field('a', 'Tanpa Keterangan', d.a, 'number')}</div>
-  ${judul('Catatan Wali Kelas')}${area('catatan', d.catatan)}
-  ${S.smt == 'Genap' ? judul('Keputusan kenaikan') + `<select class="inp" name="naik">${opsi([['', 'Belum diputuskan'], ...pilihanNaik(pilih.kelas).map(v => [v, v])], d.naik)}</select>` : ''}
   <button class="btn mt-4">Simpan</button></form>`);
 }
 async function simpanNilai(e) {
@@ -234,8 +239,7 @@ async function simpanNilai(e) {
   const f = data(e.target), d = rekam(pilih.siswa);
   S.ekskul.forEach(x => d.e[x.id] = f['e_' + x.id]);
   if (kelasXI(pilih.kelas)) ['dudi', 'lokasi', 'bulan', 'nilai', 'ket'].forEach(k => d.pkl[k] = f['p_' + k]);
-  ['kokur', 's', 'i', 'a', 'catatan'].forEach(k => d[k] = f[k]);
-  if (S.smt == 'Genap') d.naik = f.naik;
+  d.kokur = f.kokur;
   await simpan(); alert('Tersimpan');
 }
 

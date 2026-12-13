@@ -1,4 +1,4 @@
-let opsiCetak = { kertas: 'A4', identitas: false, semua: false };
+let opsiCetak = { kertas: 'A4', identitas: false, semua: false, dok: 'rapor' };
 const ttdKelas = () => S.ttd[`${S.ta}|${S.smt}|${pilih.kelas}`] || { kepsek: S.smt == 'Genap' };
 
 // data yang masih kosong pada siswa: nilai mapel dan absensi
@@ -15,30 +15,32 @@ function peringatan(target) {
 function lengkapi(id) {
   const k = kurang(S.siswa.find(s => s.id == id));
   pilih.siswa = id;
-  if (k.nilai.length) { pilih.mode = 'mapel'; pilih.mapel = k.nilai[0].id; } else pilih.mode = 'siswa';
+  if (k.nilai.length) { pilih.mode = 'mapel'; pilih.mapel = k.nilai[0].id; } else pilih.mode = 'absen';
   buka('input');
 }
 function cetakAman() {
   if (window.belumCetak && !confirm(`${window.belumCetak} siswa masih belum lengkap. Tetap cetak?`)) return;
+  S.pernahCetak = true; simpan();
   window.print();
 }
 
 function cetak() {
   const list = pemilih(true);
   if (!list.length) return tambah('<div class="card">Isi Data Siswa terlebih dahulu.</div>');
-  const t = ttdKelas(), o = opsiCetak, target = o.semua ? list : list.filter(s => s.id == pilih.siswa);
+  const t = ttdKelas(), o = opsiCetak, target = o.semua || o.dok == 'leger' ? list : list.filter(s => s.id == pilih.siswa);
   tambah(`<form class="card noprint grid md:grid-cols-3 gap-3" onsubmit="simpanTtd(event)">
   ${field('wali', 'Wali Kelas', t.wali)}${field('nip', 'NIP Wali Kelas', t.nip)}${field('tanggal', 'Tanggal rapor (mis. 19 Desember 2026)', t.tanggal)}
   <label class="!text-sm"><input type="checkbox" name="kepsek" onchange="this.form.requestSubmit()" ${t.kepsek ? 'checked' : ''}> Tampilkan TTD Kepala Sekolah (kelas & semester ini)</label>
   <div><button class="btn">Simpan pengaturan TTD</button></div></form>
   <div class="card noprint flex flex-wrap items-center gap-3 text-sm">
   <select class="inp !w-24" onchange="opsiCetak.kertas=this.value;buka('cetak')">${opsi([['A4', 'A4'], ['F4', 'F4']], o.kertas)}</select>
-  ${[['identitas', 'Sertakan identitas murid'], ['semua', 'Semua siswa di kelas']].map(([k, l]) => `<span><input type="checkbox" ${o[k] ? 'checked' : ''} onchange="opsiCetak.${k}=this.checked;buka('cetak')"> ${l}</span>`).join('')}
+  <select class="inp !w-40" onchange="opsiCetak.dok=this.value;buka('cetak')">${opsi([['rapor', 'Rapor siswa'], ['leger', 'Leger kelas']], o.dok)}</select>
+  ${o.dok == 'leger' ? '' : [['identitas', 'Sertakan identitas murid'], ['semua', 'Semua siswa di kelas']].map(([k, l]) => `<span><input type="checkbox" ${o[k] ? 'checked' : ''} onchange="opsiCetak.${k}=this.checked;buka('cetak')"> ${l}</span>`).join('')}
   <label>Foto 3x4 siswa terpilih<input type="file" accept="image/*" onchange="pasangFoto(this.files[0])"></label>
   <button class="btn" onclick="cetakAman()">Cetak / Simpan PDF</button></div>
   ${peringatan(target)}
-  <style>@page{size:${o.kertas == 'F4' ? '215mm 330mm' : 'A4'};margin:12mm}</style>
-  ${target.map(s => (o.identitas ? halIdentitas(s) : '') + halRapor(s)).join('')}`);
+  <style>@page{size:${o.kertas == 'F4' ? (o.dok == 'leger' ? '330mm 215mm' : '215mm 330mm') : (o.dok == 'leger' ? 'A4 landscape' : 'A4')};margin:12mm}</style>
+  ${o.dok == 'leger' ? halLeger(list) : target.map(s => (o.identitas ? halIdentitas(s) : '') + halRapor(s)).join('')}`);
 }
 async function simpanTtd(e) {
   e.preventDefault();
@@ -109,4 +111,23 @@ function halRapor(s) {
   <td><br>${t.kepsek ? blokKepsek() : ''}</td>
   <td>${esc(sk.kota || '..........')}, ${esc(t.tanggal || '..........')}<br>Wali Kelas<div class="sp"></div><b><u>${esc(t.wali || '................')}</u></b><br>NIP. ${esc(t.nip || '-')}</td></tr></table>
   </td></tr></tbody></table></section>`;
+}
+
+function halLeger(list) {
+  const sk = S.sekolah, t = ttdKelas();
+  const mapel = ['Umum', 'Kejuruan'].flatMap(k => mapelUntuk(pilih.kelas).filter(m => m.kel == k));
+  const baris = list.map(s => {
+    const d = nilaiSiswa(s.id), v = mapel.map(m => d.n[m.id]?.[0]), a = v.filter(x => !kosong(x)).map(Number);
+    return { s, d, v, jml: a.length ? a.reduce((p, q) => p + q, 0) : null, n: a.length };
+  });
+  const rank = b => b.jml === null ? '-' : 1 + baris.filter(x => x.jml !== null && x.jml > b.jml).length;
+  const sel = x => kosong(x) ? '' : (+x < kkm() ? `<span style="color:#b91c1c;font-weight:bold">${esc(x)}</span>` : esc(x));
+  const stat = (nama, f) => `<tr><td colspan="3"><b>${nama}</b></td>${mapel.map((m, i) => { const a = baris.map(b => b.v[i]).filter(x => !kosong(x)).map(Number); return `<td class="c">${a.length ? f(a) : ''}</td>`; }).join('')}<td colspan="6"></td></tr>`;
+  const v = t => `<th class="v"><div>${t}</div></th>`;
+  return `<section class="rapor leger">${wm()}<h2 style="text-align:center;font-weight:bold;font-size:14px;margin-bottom:6px">LEGER NILAI</h2>
+  <table class="info" style="width:auto;margin-bottom:8px"><tr><td>Sekolah</td><td>: ${esc(sk.nama)}</td></tr><tr><td>Kelas</td><td>: ${esc(pilih.kelas)}</td></tr><tr><td>Semester / Tahun Ajaran</td><td>: ${S.smt} / ${esc(S.ta)}</td></tr></table>
+  <table class="kotak"><tr><th>No</th><th>Nama Siswa</th><th>NISN</th>${mapel.map(m => v(esc(m.nama))).join('')}${v('Jumlah')}${v('Rata-rata')}${v('Peringkat')}${v('Sakit')}${v('Izin')}${v('Alpa')}</tr>
+  ${baris.map((b, i) => `<tr><td class="c">${i + 1}</td><td>${esc(b.s.nama)}</td><td>${esc(b.s.nisn)}</td>${b.v.map(x => `<td class="c">${sel(x)}</td>`).join('')}<td class="c">${b.jml ?? ''}</td><td class="c">${b.n ? (b.jml / b.n).toFixed(2) : ''}</td><td class="c">${rank(b)}</td><td class="c">${esc(b.d.s)}</td><td class="c">${esc(b.d.i)}</td><td class="c">${esc(b.d.a)}</td></tr>`).join('')}
+  ${stat('Rata-rata', a => (a.reduce((p, q) => p + q, 0) / a.length).toFixed(1))}${stat('Tertinggi', a => Math.max(...a))}${stat('Terendah', a => Math.min(...a))}</table>
+  <table class="ttd" style="break-inside:avoid"><tr><td>${t.kepsek ? blokKepsek() : ''}</td><td></td><td>${esc(sk.kota || '..........')}, ${esc(t.tanggal || '..........')}<br>Wali Kelas<div class="sp"></div><b><u>${esc(t.wali || '................')}</u></b><br>NIP. ${esc(t.nip || '-')}</td></tr></table></section>`;
 }

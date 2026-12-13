@@ -59,6 +59,7 @@ function batang(data) {
 function beranda() {
   const kartuKecil = (j, a) => `<div class="bg-white rounded-2xl shadow-sm p-4"><div class="text-xs text-slate-500">${j}</div><div class="text-2xl font-bold text-blue-900">${a}</div></div>`;
   const kelas = daftarKelas();
+  const pd = panduan(); if (pd) tambah(pd);
   if (S.siswa.length) tambah(bannerBackup());
   tambah(`<div class="grid grid-cols-3 gap-4 mb-4">${kartuKecil('Siswa', S.siswa.length)}${kartuKecil('Kelas', kelas.length)}${kartuKecil('Mata pelajaran', S.mapel.length)}</div>`);
   if (!S.siswa.length) return tambah('<div class="card">Belum ada siswa. Mulai dari menu Data Siswa.</div>');
@@ -119,3 +120,19 @@ function bannerBackup() {
   return `<div class="noprint flex flex-wrap items-center gap-3 rounded-2xl px-4 py-3 mb-4 text-sm ${lama ? 'bg-amber-50 border border-amber-300 text-amber-900' : 'bg-white shadow-sm text-slate-600'}">
   <span class="flex-1">${teks}</span><button class="btn ${lama ? '' : 'alt'}" onclick="ekspor()">Backup sekarang</button></div>`;
 }
+
+// ---------- Panduan langkah awal ----------
+function panduan() {
+  if (S.panduanTutup) return;
+  const langkah = [
+    [!!(S.sekolah.nama && S.sekolah.kepsek), 'Isi data sekolah', 'Nama, kepala sekolah, logo, tahun ajaran', 'sekolah'],
+    [S.siswa.length > 0, 'Masukkan data siswa', 'Import dari Excel atau tambah manual', 'siswa'],
+    [!!S.cekMapel, 'Cek mapel & ekskul', 'Sesuaikan daftar mapel dan kelompoknya', 'master'],
+    [S.siswa.some(s => Object.keys(nilaiSiswa(s.id).n).length > 0), 'Isi nilai & absensi', 'Per mapel untuk semua siswa sekaligus', 'input'],
+    [!!S.pernahCetak, 'Cetak rapor', 'Periksa kelengkapan, lalu cetak atau simpan PDF', 'cetak']
+  ];
+  if (langkah.every(l => l[0])) return;
+  return `<div class="noprint bg-white rounded-2xl shadow-sm p-4 mb-4"><div class="flex justify-between items-center mb-3"><h3 class="text-[11px] font-bold tracking-wide uppercase text-slate-700">Langkah awal (${langkah.filter(l => l[0]).length}/5)</h3><button class="text-xs text-slate-500" onclick="tutupPanduan()">Sembunyikan</button></div>
+  <div class="grid gap-2 md:grid-cols-5">${langkah.map(([ok, j, k, m], i) => `<button class="text-left rounded-xl border p-3 ${ok ? 'bg-green-50 border-green-300' : 'border-slate-200 hover:bg-slate-50'}" onclick="buka('${m}')"><span class="inline-flex w-6 h-6 rounded-full items-center justify-center text-xs font-bold text-white ${ok ? 'bg-green-600' : 'bg-blue-700'}">${ok ? '✓' : i + 1}</span><div class="font-semibold text-sm mt-2">${j}</div><div class="text-xs text-slate-500">${k}</div></button>`).join('')}</div></div>`;
+}
+async function tutupPanduan() { S.panduanTutup = true; await simpan(); buka('beranda'); }
