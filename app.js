@@ -146,9 +146,9 @@ const imporEkskul = r => {
 };
 function master() {
   if (!S.cekMapel) { S.cekMapel = true; simpan(); }
-  const blok = (jenis, judul, list, extra, imp, kol) => tambah(`<div class="card"><h2 class="font-bold mb-2">${judul}</h2>
+  const blok = (jenis, judul, list, extra, imp, kol) => tambah(`<div class="card"><h2 class="font-bold mb-2">${judul}<span class="text-xs font-normal text-slate-500 ml-2">urutan di sini = urutan di rapor</span></h2>
   <form class="flex flex-wrap gap-2 mb-3" onsubmit="tambahMaster(event,'${jenis}')"><input class="inp !w-64" name="nama" placeholder="Nama" required>${extra}<button class="btn">Tambah</button>${tombolImpor(`templat('${jenis}',${kol})`, imp)}</form>
-  <table class="tbl">${list.map(m => `<tr><td>${esc(m.nama)}</td><td>${esc(m.kel || '')}</td><td class="w-32"><button class="text-blue-700 mr-3" onclick="ubahNama('${jenis}','${m.id}',this)">Ubah</button><button class="text-red-700" onclick="hapus('${jenis}','${m.id}')">Hapus</button></td></tr>`).join('')}</table></div>`);
+  <table class="tbl">${list.map(m => `<tr><td>${esc(m.nama)}</td><td>${esc(m.kel || '')}</td><td class="w-52 whitespace-nowrap"><button class="px-1 text-slate-600" title="Naikkan" onclick="geser('${jenis}','${m.id}',-1)">▲</button><button class="px-1 text-slate-600 mr-3" title="Turunkan" onclick="geser('${jenis}','${m.id}',1)">▼</button><button class="text-blue-700 mr-3" onclick="ubahNama('${jenis}','${m.id}',this)">Ubah</button><button class="text-red-700" onclick="hapus('${jenis}','${m.id}')">Hapus</button></td></tr>`).join('')}</table></div>`);
   tambah(`<form class="card space-y-2" onsubmit="simpanRumus(event)"><h2 class="font-bold">Kalimat capaian otomatis</h2><p class="text-sm">Tulis {materi} di tempat materi pelajaran akan muncul. Nilai di bawah 70 menghasilkan tanda "-".</p>
   ${RUMUS.map(([min], i) => field('r' + i, 'Nilai ' + min + (i ? '–' + (RUMUS[i - 1][0] - 1) : '–100'), kalimat(i))).join('')}<button class="btn">Simpan kalimat</button></form>`);
   blok('mapel', 'Mata pelajaran', [...S.mapel].sort((a, b) => b.kel.localeCompare(a.kel)), `<select class="inp !w-40" name="kel">${opsi([['Umum', 'Umum'], ['Kejuruan', 'Kejuruan']])}</select>`, 'imporMapel', "['Nama Mapel','Kelompok']");
@@ -156,6 +156,14 @@ function master() {
   kartuMapelKelas();
 }
 async function tambahMaster(e, j) { e.preventDefault(); S[j].push({ id: uid(), ...data(e.target) }); await simpan(); buka('master'); }
+async function geser(j, id, arah) {
+  const a = S[j], i = a.findIndex(x => x.id == id);
+  let k = i + arah;
+  while (a[k] && a[k].kel !== a[i].kel) k += arah; // tukar hanya dengan mapel sekelompok
+  if (!a[k]) return;
+  [a[i], a[k]] = [a[k], a[i]];
+  await simpan(); buka('master');
+}
 function ubahNama(j, id, tombol) {
   const m = S[j].find(x => x.id == id);
   const kel = j == 'mapel' ? `<select class="inp !w-40" name="kel">${opsi([['Umum', 'Umum'], ['Kejuruan', 'Kejuruan']], m.kel)}</select>` : '';
@@ -228,7 +236,8 @@ function perSiswa() {
   const d = nilaiSiswa(pilih.siswa);
   const area = (n, v) => `<textarea class="inp" rows="2" name="${n}">${esc(v)}</textarea>`;
   const judul = t => `<h2 class="font-bold mt-4 mb-2">${t}</h2>`;
-  tambah(`<form class="card" onsubmit="simpanNilai(event)">
+  tambah(`<div class="card space-y-3"><div>PKL (kelas XI): ${tombolImpor('templatPkl()', 'imporPkl')}</div><div>Kokurikuler & Ekskul: ${tombolImpor('templatKokur()', 'imporKokur')}</div></div>
+  <form class="card" onsubmit="simpanNilai(event)">
   ${judul('Kokurikuler')}${area('kokur', d.kokur)}
   ${judul('Ekstrakurikuler (kosongkan jika tidak ikut)')}${S.ekskul.map(e => `<label>${esc(e.nama)}${area('e_' + e.id, d.e[e.id])}</label>`).join('')}
   ${kelasXI(pilih.kelas) ? judul('Praktik Kerja Lapangan') + `<div class="grid md:grid-cols-2 gap-2">${[['dudi', 'Nama DU/DI'], ['lokasi', 'Lokasi'], ['bulan', 'Lamanya (bulan)'], ['nilai', 'Nilai'], ['ket', 'Keterangan']].map(([k, l]) => field('p_' + k, l, d.pkl[k])).join('')}</div>` : ''}

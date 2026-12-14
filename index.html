@@ -28,6 +28,8 @@ label{@apply block text-xs text-slate-600}
 .rapor .ttd td{text-align:center;vertical-align:top;width:33%}
 .rapor .ttd .sp{height:70px}
 .rapor tr{break-inside:avoid}
+.rapor table.kotak{break-inside:avoid}
+.rapor table.kotak.panjang{break-inside:auto}
 .wm{position:absolute;top:40%;left:50%;width:55%;transform:translate(-50%,-50%);opacity:.08;pointer-events:none}
 .rapor.identitas{font-size:11pt}
 .identitas h2{text-align:center;font-weight:bold;font-size:14pt;margin-bottom:8mm}
@@ -61,7 +63,8 @@ label{@apply block text-xs text-slate-600}
 @media print{
  *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
  .noprint{display:none!important}
- body{background:#fff;display:block!important}
+ html,body,main{background:#fff!important}
+ body{display:block!important}
  main{padding:0!important;overflow:visible!important}
  .rapor{padding:0;margin:0;max-width:none;break-after:page;position:static}
  .rapor:last-child{break-after:auto}

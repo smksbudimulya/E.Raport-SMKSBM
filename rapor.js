@@ -89,7 +89,7 @@ function pasangFoto(file) {
 
 function halRapor(s) {
   const d = nilaiSiswa(s.id), t = ttdKelas(), sk = S.sekolah;
-  const tabel = (head, rows, lebar = []) => `<table class="kotak"><colgroup>${lebar.map(w => `<col style="width:${w}">`).join('')}</colgroup><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows}</table>`;
+  const tabel = (head, rows, lebar = []) => `<table class="kotak ${head.includes('Mata Pelajaran') ? 'panjang' : ''}"><colgroup>${lebar.map(w => `<col style="width:${w}">`).join('')}</colgroup><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows}</table>`;
   const mapel = ['Umum', 'Kejuruan'].map(k => `<tr><td colspan="4"><b>Mata Pelajaran ${k}</b></td></tr>` +
     S.mapel.filter(m => m.kel == k && d.n[m.id]?.[0]).map((m, i) => `<tr><td class="c">${i + 1}</td><td>${esc(m.nama)}</td><td class="c">${esc(d.n[m.id][0])}</td><td>${esc(d.n[m.id][1] || capaianAuto(d.n[m.id][0], m, s.kelas))}</td></tr>`).join('')).join('');
   const eks = S.ekskul.filter(e => d.e[e.id]).map((e, i) => `<tr><td class="c">${i + 1}</td><td>${esc(e.nama)}</td><td>${esc(d.e[e.id])}</td></tr>`).join('') || '<tr><td class="c">-</td><td>-</td><td>-</td></tr>';
@@ -126,7 +126,7 @@ function halLeger(list) {
   const v = t => `<th class="v"><div>${t}</div></th>`;
   return `<section class="rapor leger">${wm()}<h2 style="text-align:center;font-weight:bold;font-size:14px;margin-bottom:6px">LEGER NILAI</h2>
   <table class="info" style="width:auto;margin-bottom:8px"><tr><td>Sekolah</td><td>: ${esc(sk.nama)}</td></tr><tr><td>Kelas</td><td>: ${esc(pilih.kelas)}</td></tr><tr><td>Semester / Tahun Ajaran</td><td>: ${S.smt} / ${esc(S.ta)}</td></tr></table>
-  <table class="kotak"><tr><th>No</th><th>Nama Siswa</th><th>NISN</th>${mapel.map(m => v(esc(m.nama))).join('')}${v('Jumlah')}${v('Rata-rata')}${v('Peringkat')}${v('Sakit')}${v('Izin')}${v('Alpa')}</tr>
+  <table class="kotak panjang"><tr><th>No</th><th>Nama Siswa</th><th>NISN</th>${mapel.map(m => v(esc(m.nama))).join('')}${v('Jumlah')}${v('Rata-rata')}${v('Peringkat')}${v('Sakit')}${v('Izin')}${v('Alpa')}</tr>
   ${baris.map((b, i) => `<tr><td class="c">${i + 1}</td><td>${esc(b.s.nama)}</td><td>${esc(b.s.nisn)}</td>${b.v.map(x => `<td class="c">${sel(x)}</td>`).join('')}<td class="c">${b.jml ?? ''}</td><td class="c">${b.n ? (b.jml / b.n).toFixed(2) : ''}</td><td class="c">${rank(b)}</td><td class="c">${esc(b.d.s)}</td><td class="c">${esc(b.d.i)}</td><td class="c">${esc(b.d.a)}</td></tr>`).join('')}
   ${stat('Rata-rata', a => (a.reduce((p, q) => p + q, 0) / a.length).toFixed(1))}${stat('Tertinggi', a => Math.max(...a))}${stat('Terendah', a => Math.min(...a))}</table>
   <table class="ttd" style="break-inside:avoid"><tr><td>${t.kepsek ? blokKepsek() : ''}</td><td></td><td>${esc(sk.kota || '..........')}, ${esc(t.tanggal || '..........')}<br>Wali Kelas<div class="sp"></div><b><u>${esc(t.wali || '................')}</u></b><br>NIP. ${esc(t.nip || '-')}</td></tr></table></section>`;

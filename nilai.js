@@ -170,3 +170,31 @@ async function imporNilaiSheet(file) {
     await simpan(); buka('input'); alert(`${sheet} mapel: ${masuk} nilai diimpor, ${lewat} baris dilewati.`);
   } catch (e) { S = JSON.parse(cadangan); alert('Import gagal: ' + e.message); }
 }
+
+// ---------- Template import PKL, kokurikuler & ekskul ----------
+const FPKL = [['dudi', 'Nama DU/DI'], ['lokasi', 'Lokasi'], ['bulan', 'Lamanya (Bulan)'], ['nilai', 'Nilai'], ['ket', 'Keterangan']];
+const siswaKelas = () => S.siswa.filter(s => s.kelas == pilih.kelas);
+const isiTeks = v => String(v ?? '').trim();
+function templatPkl() {
+  if (!kelasXI(pilih.kelas)) return alert('Nilai PKL hanya untuk kelas XI. Pilih kelas XI terlebih dahulu.');
+  templat('pkl', ['NISN', 'Nama', ...FPKL.map(f => f[1])], siswaKelas().map(s => [s.nisn, s.nama, ...FPKL.map(([k]) => nilaiSiswa(s.id).pkl[k] || '')]));
+}
+const imporPkl = r => {
+  const s = cari(r);
+  if (!s) return false;
+  const p = rekam(s.id).pkl;
+  FPKL.forEach(([k, l]) => { if (isiTeks(r[l])) p[k] = isiTeks(r[l]); });
+  return true;
+};
+function templatKokur() {
+  templat('kokurikuler-ekskul', ['NISN', 'Nama', 'Kokurikuler', ...S.ekskul.map(e => e.nama)],
+    siswaKelas().map(s => { const d = nilaiSiswa(s.id); return [s.nisn, s.nama, d.kokur || '', ...S.ekskul.map(e => d.e[e.id] || '')]; }));
+}
+const imporKokur = r => {
+  const s = cari(r);
+  if (!s) return false;
+  const d = rekam(s.id);
+  if (isiTeks(r.Kokurikuler)) d.kokur = isiTeks(r.Kokurikuler);
+  S.ekskul.forEach(e => { if (isiTeks(r[e.nama])) d.e[e.id] = isiTeks(r[e.nama]); });
+  return true;
+};
