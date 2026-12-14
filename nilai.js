@@ -139,7 +139,7 @@ function unduhNilai(hanya) {
   XLSX.writeFile(wb, `nilai-${pilih.kelas}-${S.smt}.xlsx`.replace(/[\\/\s]+/g, '-'));
 }
 async function imporNilaiSheet(file) {
-  if (!file) return;
+  if (!file || !confirm('Nilai di Excel akan menimpa data yang ada (baris kosong = nilai dikosongkan). Lanjutkan?')) return;
   const cadangan = JSON.stringify(S);
   try {
     const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
@@ -154,13 +154,13 @@ async function imporNilaiSheet(file) {
       sheet++;
       if (teks(rows[1]?.[1])) ((S.materi ||= {})[kunci(kelas)] ||= {})[m.id] = teks(rows[1][1]);
       rows.slice(6).forEach(r => {
-        const v = KOL.map((_, j) => teks(r[3 + j]));
-        const akhir = hitung(v.map(x => angkaSah(x) ? x : ''))[2], langsung = teks(r[17]);
-        if (v.every(kosong) && kosong(langsung)) return;
+        const v = KOL.map((_, j) => teks(r[3 + j])), langsung = teks(r[17]);
         const s = S.siswa.find(s => s.kelas == kelas && (teks(r[1]) ? s.nisn == teks(r[1]) : s.nama == teks(r[2])));
-        if (!s || !v.every(angkaSah) || !angkaSah(langsung)) return lewat++;
-        const d = rekam(s.id);
+        if (!s) return (v.some(x => !kosong(x)) || langsung) ? lewat++ : 0;
+        if (!v.every(angkaSah) || !angkaSah(langsung)) return lewat++;
+        const d = rekam(s.id), akhir = hitung(v)[2];
         d.sm ||= {};
+        if (akhir === '' && kosong(langsung)) { delete d.sm[m.id]; delete d.n[m.id]; return masuk++; } // baris kosong = nilai dikosongkan
         if (akhir === '') delete d.sm[m.id]; else d.sm[m.id] = v;
         d.n[m.id] = [String(akhir === '' ? langsung : akhir), teks(r[19])];
         masuk++;
@@ -183,7 +183,7 @@ const imporPkl = r => {
   const s = cari(r);
   if (!s) return false;
   const p = rekam(s.id).pkl;
-  FPKL.forEach(([k, l]) => { if (isiTeks(r[l])) p[k] = isiTeks(r[l]); });
+  FPKL.forEach(([k, l]) => { if (l in r) p[k] = isiTeks(r[l]); });
   return true;
 };
 function templatKokur() {
@@ -194,7 +194,7 @@ const imporKokur = r => {
   const s = cari(r);
   if (!s) return false;
   const d = rekam(s.id);
-  if (isiTeks(r.Kokurikuler)) d.kokur = isiTeks(r.Kokurikuler);
-  S.ekskul.forEach(e => { if (isiTeks(r[e.nama])) d.e[e.id] = isiTeks(r[e.nama]); });
+  if ('Kokurikuler' in r) d.kokur = isiTeks(r.Kokurikuler);
+  S.ekskul.forEach(e => { if (e.nama in r) d.e[e.id] = isiTeks(r[e.nama]); });
   return true;
 };

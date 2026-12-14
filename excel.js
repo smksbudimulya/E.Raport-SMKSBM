@@ -49,7 +49,7 @@ function eksporExcel() {
 }
 
 async function imporMaster(file) {
-  if (!file || !confirm('Data di Excel akan menambah/memperbarui data saat ini. Lanjutkan?')) return;
+  if (!file || !confirm('Sheet di file ini akan MENGGANTI data yang ada (data lama yang tidak ada di Excel dihapus). Backup otomatis disarankan. Lanjutkan?')) return;
   const cadangan = JSON.stringify(S);
   try {
     const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
@@ -63,13 +63,12 @@ async function imporMaster(file) {
       else if (r.Isian == 'Tahun Ajaran') gantiTa(v);
       else if (r.Isian == 'Semester') S.smt = /genap/i.test(v) ? 'Genap' : 'Ganjil';
     });
-    baca('Mapel').forEach(imporMapel); baca('Ekskul').forEach(imporEkskul);
-    baca('Siswa').forEach(r => {
-      // sel kosong tidak menimpa data lama
-      const lama = S.siswa.find(s => teks(r.NISN) ? s.nisn == teks(r.NISN) : s.nama == teks(r['Nama Lengkap']) && s.kelas == teks(r.Kelas));
-      if (lama) KOLOM.forEach(([k, l]) => { if (teks(r[l])) lama[k] = teks(r[l]); });
-      else imporSiswa(r);
+    ['mapel', 'ekskul'].forEach(j => {
+      const sh = j == 'mapel' ? 'Mapel' : 'Ekskul', p = wb.Sheets[sh] && rencanaDaftar(j, baca(sh));
+      if (p?.plan.length) terapkanDaftar(j, p);
     });
+    const ps = wb.Sheets.Siswa && rencanaSiswa(baca('Siswa'));
+    if (ps?.plan.length) terapkanSiswa(ps);
     baca('Riwayat Kelas').forEach(r => {
       const s = S.siswa.find(s => teks(r.NISN) ? s.nisn == teks(r.NISN) : s.nama == teks(r.Nama));
       const ta = teks(r['Tahun Ajaran']), k = teks(r.Kelas);
@@ -77,6 +76,14 @@ async function imporMaster(file) {
       (s.riwayat ||= {})[ta] = k;
       if (ta == S.ta) s.kelas = k;
     });
+    // sheet yang ada di file menggantikan data lama; rincian sumatif dipertahankan bila nilai rapornya sama
+    Object.values(S.nilai).forEach(d => {
+      if (wb.Sheets.Nilai) { d._sm = d.sm; d.n = {}; d.sm = {}; }
+      if (wb.Sheets.Rekap) { ['s', 'i', 'a', 'catatan', 'kokur', 'naik'].forEach(k => delete d[k]); d.pkl = {}; }
+      if (wb.Sheets['Nilai Ekskul']) d.e = {};
+    });
+    if (wb.Sheets.Materi) S.materi = {};
+    if (wb.Sheets.TTD) S.ttd = {};
     let lewat = 0;
     const per = r => `${teks(r['Tahun Ajaran']) || S.ta}|${/genap/i.test(r.Semester) ? 'Genap' : teks(r.Semester) ? 'Ganjil' : S.smt}`;
     const record = r => {
@@ -88,7 +95,8 @@ async function imporMaster(file) {
       const v = teks(r.Nilai); if (!v) return;
       const m = mapel(r), d = m && +v >= 0 && +v <= 100 && record(r);
       if (!d) return lewat++;
-      if (d.n[m.id]?.[0] != v) delete d.sm?.[m.id]; // rincian sumatif lama tidak berlaku lagi
+      const sm0 = d._sm?.[m.id];
+      if (sm0 && hitung(sm0)[2] == +v) d.sm[m.id] = sm0;
       d.n[m.id] = [v, teks(r['Capaian Manual'])];
     });
     baca('Rekap').forEach(r => {
@@ -116,6 +124,7 @@ async function imporMaster(file) {
       const i = RUMUS.findIndex(x => x[0] == r['Batas Nilai']);
       if (i >= 0 && teks(r.Kalimat)) (S.rumus ||= RUMUS.map(x => x[1]))[i] = teks(r.Kalimat);
     });
+    Object.values(S.nilai).forEach(d => delete d._sm);
     await simpan(); buka('backup'); alert(`Import selesai. ${lewat} baris dilewati karena siswa/mapel tidak cocok atau nilai tidak valid.`);
   } catch (e) { S = JSON.parse(cadangan); alert('Import gagal: ' + e.message); }
 }

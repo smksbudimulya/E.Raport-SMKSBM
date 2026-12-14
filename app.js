@@ -56,6 +56,7 @@ function templat(nama, kolom, rows = []) {
   XLSX.writeFile(wb, `template-${nama}.xlsx`);
 }
 function imporExcel(file, proses) {
+  if (!file || !confirm('Isi Excel akan menimpa data yang sudah ada pada baris yang cocok (sel kosong = dikosongkan). Lanjutkan?')) return;
   const r = new FileReader();
   r.onload = async () => {
     try {
@@ -67,8 +68,9 @@ function imporExcel(file, proses) {
   };
   r.readAsArrayBuffer(file);
 }
+const GANTI = { imporSiswa: 'siswa', imporMapel: 'mapel', imporEkskul: 'ekskul' };
 const tombolImpor = (unduh, proses) => `<button type="button" class="btn alt" onclick="${unduh}">Download Template Excel</button>
- <label class="btn">Import Excel<input type="file" accept=".xlsx,.xls" hidden onchange="imporExcel(this.files[0],${proses})"></label>`;
+ <label class="btn">${GANTI[proses] ? 'Import Excel (ganti data)' : 'Import Excel'}<input type="file" accept=".xlsx,.xls" hidden onchange="${GANTI[proses] ? `imporGanti(this.files[0],'${GANTI[proses]}')` : `imporExcel(this.files[0],${proses})`}"></label>`;
 
 // ---------- Sekolah ----------
 function sekolah() {
@@ -257,6 +259,7 @@ function backup() {
   tambah(`<div class="card">Data hanya tersimpan di browser perangkat ini. Unduh backup secara rutin.<div class="mt-1 font-medium">${infoBackup().teks}</div><div class="mt-3 space-x-2"><button class="btn" onclick="ekspor()">Backup Data (.json)</button><label class="btn alt">Restore Data<input type="file" accept=".json" hidden onchange="pulih(this.files[0])"></label></div></div>`);
   kartuKelas();
   kartuExcel();
+  kartuHapus();
 }
 function ekspor() {
   S.backupTerakhir = Date.now(); simpan();
