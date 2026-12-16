@@ -29,7 +29,7 @@ function cetak() {
   if (!list.length) return tambah('<div class="card">Isi Data Siswa terlebih dahulu.</div>');
   const t = ttdKelas(), o = opsiCetak, target = o.semua || o.dok == 'leger' ? list : list.filter(s => s.id == pilih.siswa);
   tambah(`<form class="card noprint grid md:grid-cols-3 gap-3" onsubmit="simpanTtd(event)">
-  ${field('wali', 'Wali Kelas', t.wali)}${field('nip', 'NIP Wali Kelas', t.nip)}${field('tanggal', 'Tanggal rapor (mis. 19 Desember 2026)', t.tanggal)}
+  ${field('wali', 'Wali Kelas', t.wali)}${field('nip', 'NIP Wali Kelas (kosongkan jika tidak ada)', t.nip)}${field('tanggal', 'Tanggal rapor (mis. 19 Desember 2026)', t.tanggal)}
   <label class="!text-sm"><input type="checkbox" name="kepsek" onchange="this.form.requestSubmit()" ${t.kepsek ? 'checked' : ''}> Tampilkan TTD Kepala Sekolah (kelas & semester ini)</label>
   <div><button class="btn">Simpan pengaturan TTD</button></div></form>
   <div class="card noprint flex flex-wrap items-center gap-3 text-sm">
@@ -39,6 +39,7 @@ function cetak() {
   <label>Foto 3x4 siswa terpilih<input type="file" accept="image/*" onchange="pasangFoto(this.files[0])"></label>
   <button class="btn" onclick="cetakAman()">Cetak / Simpan PDF</button></div>
   ${peringatan(target)}
+  ${S.sekolah.logo ? `<img class="wm-cetak" src="${esc(S.sekolah.logo)}">` : ''}
   <style>@page{size:${o.kertas == 'F4' ? (o.dok == 'leger' ? '330mm 215mm' : '215mm 330mm') : (o.dok == 'leger' ? 'A4 landscape' : 'A4')};margin:12mm}</style>
   ${o.dok == 'leger' ? halLeger(list) : target.map(s => (o.identitas ? halIdentitas(s) : '') + halRapor(s)).join('')}`);
 }
@@ -49,7 +50,10 @@ async function simpanTtd(e) {
   await simpan(); buka('cetak');
 }
 const wm = () => S.sekolah.logo ? `<img class="wm" src="${esc(S.sekolah.logo)}">` : '';
-const blokKepsek = () => `Kepala Sekolah<div class="sp"></div><b><u>${esc(S.sekolah.kepsek || '................')}</u></b><br>NIP. ${esc(S.sekolah.nip || '-')}`;
+const adaNip = n => String(n ?? '').trim() !== '' && String(n).trim() != '-';
+// nama bergaris bawah; NIP rata kiri dengan huruf pertama nama, dan tidak tampil bila kosong
+const namaTtd = (nama, nip) => `<span style="display:inline-block;text-align:left"><b><u>${esc(nama)}</u></b>${adaNip(nip) ? `<br>NIP. ${esc(String(nip).trim())}` : ''}</span>`;
+const blokKepsek = () => `Kepala Sekolah<div class="sp"></div>${namaTtd(S.sekolah.kepsek || '................', S.sekolah.nip)}`;
 
 const SILUET = '<svg viewBox="0 0 30 40" width="100%" height="100%"><g fill="#a9a9a9"><circle cx="15" cy="13" r="7"/><path d="M0 40v-9l11-5v-8h8v8l11 5v9z"/></g></svg>';
 
@@ -109,7 +113,7 @@ function halRapor(s) {
   ${tabel(['Tanggapan Orang Tua/Wali Murid'], '<tr><td style="height:60px"></td></tr>')}
   <table class="ttd" style="break-inside:avoid"><tr><td><br>Orang Tua Murid<div class="sp"></div>................................</td>
   <td><br>${t.kepsek ? blokKepsek() : ''}</td>
-  <td>${esc(sk.kota || '..........')}, ${esc(t.tanggal || '..........')}<br>Wali Kelas<div class="sp"></div><b><u>${esc(t.wali || '................')}</u></b><br>NIP. ${esc(t.nip || '-')}</td></tr></table>
+  <td>${esc(sk.kota || '..........')}, ${esc(t.tanggal || '..........')}<br>Wali Kelas<div class="sp"></div>${namaTtd(t.wali || '................', t.nip)}</td></tr></table>
   </td></tr></tbody></table></section>`;
 }
 
@@ -129,5 +133,5 @@ function halLeger(list) {
   <table class="kotak panjang"><tr><th>No</th><th>Nama Siswa</th><th>NISN</th>${mapel.map(m => v(esc(m.nama))).join('')}${v('Jumlah')}${v('Rata-rata')}${v('Peringkat')}${v('Sakit')}${v('Izin')}${v('Alpa')}</tr>
   ${baris.map((b, i) => `<tr><td class="c">${i + 1}</td><td>${esc(b.s.nama)}</td><td>${esc(b.s.nisn)}</td>${b.v.map(x => `<td class="c">${sel(x)}</td>`).join('')}<td class="c">${b.jml ?? ''}</td><td class="c">${b.n ? (b.jml / b.n).toFixed(2) : ''}</td><td class="c">${rank(b)}</td><td class="c">${esc(b.d.s)}</td><td class="c">${esc(b.d.i)}</td><td class="c">${esc(b.d.a)}</td></tr>`).join('')}
   ${stat('Rata-rata', a => (a.reduce((p, q) => p + q, 0) / a.length).toFixed(1))}${stat('Tertinggi', a => Math.max(...a))}${stat('Terendah', a => Math.min(...a))}</table>
-  <table class="ttd" style="break-inside:avoid"><tr><td>${t.kepsek ? blokKepsek() : ''}</td><td></td><td>${esc(sk.kota || '..........')}, ${esc(t.tanggal || '..........')}<br>Wali Kelas<div class="sp"></div><b><u>${esc(t.wali || '................')}</u></b><br>NIP. ${esc(t.nip || '-')}</td></tr></table></section>`;
+  <table class="ttd" style="break-inside:avoid"><tr><td>${t.kepsek ? blokKepsek() : ''}</td><td></td><td>${esc(sk.kota || '..........')}, ${esc(t.tanggal || '..........')}<br>Wali Kelas<div class="sp"></div>${namaTtd(t.wali || '................', t.nip)}</td></tr></table></section>`;
 }

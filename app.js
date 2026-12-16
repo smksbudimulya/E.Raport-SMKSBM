@@ -76,7 +76,7 @@ const tombolImpor = (unduh, proses) => `<button type="button" class="btn alt" on
 function sekolah() {
   const s = S.sekolah;
   tambah(`<form class="card grid md:grid-cols-2 gap-3" onsubmit="simpanSekolah(event)">
-  ${[['nama', 'Nama sekolah'], ['npsn', 'NPSN'], ['alamat', 'Alamat'], ['kota', 'Kota/kecamatan (tempat tanda tangan)'], ['kepsek', 'Kepala Sekolah'], ['nip', 'NIP Kepala Sekolah']].map(([k, l]) => field(k, l, s[k])).join('')}
+  ${[['nama', 'Nama sekolah'], ['npsn', 'NPSN'], ['alamat', 'Alamat'], ['kota', 'Kota/kecamatan (tempat tanda tangan)'], ['kepsek', 'Kepala Sekolah'], ['nip', 'NIP Kepala Sekolah (kosongkan jika tidak ada)']].map(([k, l]) => field(k, l, s[k])).join('')}
   ${field('ta', 'Tahun Ajaran', S.ta)}<label>Semester<select class="inp" name="smt">${opsi([['Ganjil', 'Ganjil'], ['Genap', 'Genap']], S.smt)}</select></label>
   <label>Logo sekolah (PNG/JPG)<input class="inp" type="file" accept="image/*" onchange="logo(this.files[0])"></label>
   <div>${s.logo ? `<img src="${esc(s.logo)}" class="h-20">` : 'Belum ada logo'}</div>

@@ -30,7 +30,9 @@ label{@apply block text-xs text-slate-600}
 .rapor tr{break-inside:avoid}
 .rapor table.kotak{break-inside:avoid}
 .rapor table.kotak.panjang{break-inside:auto}
-.wm{position:absolute;top:40%;left:50%;width:55%;transform:translate(-50%,-50%);opacity:.08;pointer-events:none}
+.wm-cetak{display:none}
+.rapor>*:not(.wm){position:relative;z-index:1}
+.wm{z-index:0;position:absolute;top:40%;left:50%;width:55%;transform:translate(-50%,-50%);opacity:.08;pointer-events:none}
 .rapor.identitas{font-size:11pt}
 .identitas h2{text-align:center;font-weight:bold;font-size:14pt;margin-bottom:8mm}
 .identitas .idm{table-layout:fixed;margin:0 0 0 8mm;width:calc(100% - 8mm)}
@@ -68,7 +70,8 @@ label{@apply block text-xs text-slate-600}
  main{padding:0!important;overflow:visible!important}
  .rapor{padding:0;margin:0;max-width:none;break-after:page;position:static}
  .rapor:last-child{break-after:auto}
- .wm{position:fixed;top:50%}
+ .wm{display:none!important}
+ .wm-cetak{display:block;position:fixed;top:50%;left:50%;width:55%;transform:translate(-50%,-50%);opacity:.08;z-index:0;pointer-events:none}
 }
 </style>
 </head>
