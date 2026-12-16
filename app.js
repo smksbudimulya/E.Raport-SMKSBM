@@ -241,7 +241,7 @@ function perSiswa() {
   const judul = t => `<h2 class="font-bold mt-4 mb-2">${t}</h2>`;
   tambah(`<div class="card space-y-3"><div>PKL (kelas XII): ${tombolImpor('templatPkl()', 'imporPkl')}</div><div>Kokurikuler & Ekskul: ${tombolImpor('templatKokur()', 'imporKokur')}</div></div>
   <form class="card" onsubmit="simpanNilai(event)">
-  ${judul('Kokurikuler')}${area('kokur', d.kokur)}
+  ${judul('Kokurikuler (kosongkan = otomatis dari tab Kokurikuler)')}${area('kokur', d.kokur)}
   ${judul('Ekstrakurikuler (kosongkan jika tidak ikut)')}${S.ekskul.map(e => `<label>${esc(e.nama)}${area('e_' + e.id, d.e[e.id])}</label>`).join('')}
   ${kelasXII(pilih.kelas) ? judul('Praktik Kerja Lapangan') + `<div class="grid md:grid-cols-2 gap-2">${[['dudi', 'Nama DU/DI'], ['lokasi', 'Lokasi'], ['bulan', 'Lamanya (bulan)'], ['nilai', 'Nilai'], ['ket', 'Keterangan']].map(([k, l]) => field('p_' + k, l, d.pkl[k])).join('')}</div>` : ''}
   <button class="btn mt-4">Simpan</button></form>`);

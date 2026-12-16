@@ -100,7 +100,7 @@ function halRapor(s) {
   return `<section class="rapor">${wm()}<table><thead><tr><td style="border-bottom:1px solid #000"><table class="info">${info}</table></td></tr></thead><tbody><tr style="break-inside:auto"><td style="padding-top:12px">
   <h2 style="text-align:center;font-weight:bold;margin-bottom:8px">LAPORAN HASIL BELAJAR</h2>
   ${tabel(['No', 'Mata Pelajaran', 'Nilai Akhir', 'Capaian Kompetensi'], mapel, ['6%', '23%', '11%'])}
-  ${tabel(['Kokurikuler'], `<tr><td class="teks">${esc(d.kokur || '-')}</td></tr>`)}
+  ${tabel(['Kokurikuler'], `<tr><td class="teks">${esc(kalimatKokur(d, s.kelas) || '-')}</td></tr>`)}
   ${tabel(['No', 'Ekstrakurikuler', 'Keterangan'], eks, ['6%', '30%'])}
   ${kelasXII(s.kelas) ? tabel(['Nama DU/DI', 'Lokasi', 'Lamanya (Bulan)', 'Nilai', 'Keterangan'], `<tr>${['dudi', 'lokasi', 'bulan', 'nilai', 'ket'].map(k => `<td>${esc(p[k] || '-')}</td>`).join('')}</tr>`) : ''}
   <div class="duo">${tabel(['<span>Ketidakhadiran</span>'], [['Sakit', d.s], ['Izin', d.i], ['Tanpa Keterangan', d.a]].map(r => `<tr><td>${r[0]}</td><td>: ${esc(r[1] || 0)} hari</td></tr>`).join(''), ['60%', '40%']).replace('<th>', '<th colspan="2">')}

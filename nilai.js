@@ -10,8 +10,8 @@ const sumatif = (d, id) => d.sm?.[id] || [d.n[id]?.[0] ?? ''];
 function input() {
   const tab = (m, t) => `<button class="btn ${pilih.mode == m ? '' : 'alt'}" onclick="pilih.mode='${m}';buka('input')">${t}</button>`;
   pilih.mode ||= 'mapel';
-  tambah(`<div class="noprint flex flex-wrap gap-2 mb-4">${tab('mapel', 'Nilai per Mapel')}${tab('absen', 'Absensi & Catatan')}${tab('siswa', 'Kokurikuler, Ekskul & PKL')}</div>`);
-  ({ mapel: perMapel, absen: perAbsen, siswa: perSiswa })[pilih.mode]();
+  tambah(`<div class="noprint flex flex-wrap gap-2 mb-4">${tab('mapel', 'Nilai per Mapel')}${tab('absen', 'Absensi & Catatan')}${tab('kokur', 'Kokurikuler')}${tab('siswa', 'Ekskul & PKL per Siswa')}</div>`);
+  ({ mapel: perMapel, absen: perAbsen, kokur: perKokur, siswa: perSiswa })[pilih.mode]();
 }
 const kkm = () => S.kkm ?? 75;
 async function ubahKkm(v) { S.kkm = Math.max(0, Math.min(100, +v || 0)); await simpan(); buka('input'); }

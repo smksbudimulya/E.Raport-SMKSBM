@@ -65,7 +65,7 @@ async function hapusData(jenis) {
   if (!confirm(`Hapus ${info}?\nBackup otomatis diunduh lebih dulu.`)) return;
   if (jenis == 'semua' && prompt('Ketik HAPUS (huruf besar) untuk memastikan') !== 'HAPUS') return alert('Dibatalkan. Data tidak dihapus.');
   ekspor();
-  if (jenis == 'nilai') { S.nilai = {}; S.materi = {}; }
+  if (jenis == 'nilai') { S.nilai = {}; S.materi = {}; S.kegiatan = {}; }
   else if (jenis == 'siswa') { S.siswa = []; S.nilai = {}; }
   else { S = awal(); S.mapel = []; S.ekskul = []; pilih = { kelas: '', siswa: '' }; }
   await simpan(); buka('beranda'); alert('Data dihapus.');
