@@ -34,14 +34,14 @@ async function mulai() {
   } catch (e) { $('#main').textContent = 'Database browser tidak bisa dibuka: ' + e; }
 }
 
-const MENU = { beranda: 'Beranda', sekolah: 'Sekolah & Semester', siswa: 'Data Siswa', master: 'Mapel & Ekskul', input: 'Input Nilai', status: 'Kelengkapan', cetak: 'TTD & Cetak', backup: 'Backup & Restore' };
+const MENU = { beranda: 'Beranda', sekolah: 'Sekolah & Semester', siswa: 'Data Siswa', master: 'Mapel & Ekskul', input: 'Input Nilai', status: 'Kelengkapan', cetak: 'TTD & Cetak', dataxl: 'Export Data (Excel)', backup: 'Backup & Restore' };
 function buka(h) {
   hal = h;
   merek();
   $('#periode').textContent = `${S.ta} ${S.smt}`;
   $('#nav').innerHTML = Object.entries(MENU).map(([k, v]) => `<button class="nav flex items-center gap-2 md:w-full ${k == h ? 'on' : ''}" onclick="buka('${k}')">${ikon(k)}${v}</button>`).join('');
   $('#main').innerHTML = `<h1 class="noprint text-xl font-bold mb-4">${MENU[h]}</h1>`;
-  ({ beranda, sekolah, siswa, master, input, status, cetak, backup })[h]();
+  ({ beranda, sekolah, siswa, master, input, status, cetak, dataxl: halamanEkspor, backup })[h]();
 }
 const tambah = html => $('#main').insertAdjacentHTML('beforeend', html);
 const field = (k, l, v, type = 'text') => `<label>${l}<input class="inp" type="${type}" name="${k}" value="${esc(v)}"></label>`;
