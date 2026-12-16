@@ -40,7 +40,7 @@ function status() {
   const list = pemilih(false), mapel = mapelUntuk(pilih.kelas);
   const tanda = ok => ok ? '<span class="text-green-700">Lengkap</span>' : '<span class="text-red-700 font-medium">Belum</span>';
   const ada = v => String(v ?? '').trim() !== '';
-  const kolom = ['Nilai', 'Absensi', 'Catatan', ...(kelasXI(pilih.kelas) ? ['PKL'] : []), ...(S.smt == 'Genap' ? ['Kenaikan'] : []), 'NISN'];
+  const kolom = ['Nilai', 'Absensi', 'Catatan', ...(kelasXII(pilih.kelas) ? ['PKL'] : []), ...(S.smt == 'Genap' ? ['Kenaikan'] : []), 'NISN'];
   tambah(`<div class="card overflow-x-auto"><p class="text-sm mb-2">Klik nama siswa untuk melengkapi. Absensi dianggap lengkap jika ketiga kolom terisi (isi 0 bila nihil).</p>
   <table class="tbl"><tr><th>Nama</th>${kolom.map(k => `<th>${k}</th>`).join('')}</tr>${list.map(s => {
     const d = nilaiSiswa(s.id), n = mapel.filter(m => ada(d.n[m.id]?.[0])).length;

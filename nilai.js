@@ -176,7 +176,7 @@ const FPKL = [['dudi', 'Nama DU/DI'], ['lokasi', 'Lokasi'], ['bulan', 'Lamanya (
 const siswaKelas = () => S.siswa.filter(s => s.kelas == pilih.kelas);
 const isiTeks = v => String(v ?? '').trim();
 function templatPkl() {
-  if (!kelasXI(pilih.kelas)) return alert('Nilai PKL hanya untuk kelas XI. Pilih kelas XI terlebih dahulu.');
+  if (!kelasXII(pilih.kelas)) return alert('Nilai PKL hanya untuk kelas XII. Pilih kelas XII terlebih dahulu.');
   templat('pkl', ['NISN', 'Nama', ...FPKL.map(f => f[1])], siswaKelas().map(s => [s.nisn, s.nama, ...FPKL.map(([k]) => nilaiSiswa(s.id).pkl[k] || '')]));
 }
 const imporPkl = r => {

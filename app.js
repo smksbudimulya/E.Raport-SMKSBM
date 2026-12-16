@@ -213,6 +213,7 @@ async function simpanRumus(e) {
 const kunci = id => `${S.ta}|${S.smt}|${id}`;
 const nilaiSiswa = id => S.nilai[kunci(id)] || { n: {}, e: {}, pkl: {} };
 const kelasXI = k => /^\s*(XI|11)(?![A-Z0-9])/i.test(k);
+const kelasXII = k => /^\s*(XII|12)(?![A-Z0-9])/i.test(k);
 function pemilih(denganSiswa) {
   const ks = daftarKelas();
   if (!ks.includes(pilih.kelas)) pilih.kelas = ks[0] || '';
@@ -238,18 +239,18 @@ function perSiswa() {
   const d = nilaiSiswa(pilih.siswa);
   const area = (n, v) => `<textarea class="inp" rows="2" name="${n}">${esc(v)}</textarea>`;
   const judul = t => `<h2 class="font-bold mt-4 mb-2">${t}</h2>`;
-  tambah(`<div class="card space-y-3"><div>PKL (kelas XI): ${tombolImpor('templatPkl()', 'imporPkl')}</div><div>Kokurikuler & Ekskul: ${tombolImpor('templatKokur()', 'imporKokur')}</div></div>
+  tambah(`<div class="card space-y-3"><div>PKL (kelas XII): ${tombolImpor('templatPkl()', 'imporPkl')}</div><div>Kokurikuler & Ekskul: ${tombolImpor('templatKokur()', 'imporKokur')}</div></div>
   <form class="card" onsubmit="simpanNilai(event)">
   ${judul('Kokurikuler')}${area('kokur', d.kokur)}
   ${judul('Ekstrakurikuler (kosongkan jika tidak ikut)')}${S.ekskul.map(e => `<label>${esc(e.nama)}${area('e_' + e.id, d.e[e.id])}</label>`).join('')}
-  ${kelasXI(pilih.kelas) ? judul('Praktik Kerja Lapangan') + `<div class="grid md:grid-cols-2 gap-2">${[['dudi', 'Nama DU/DI'], ['lokasi', 'Lokasi'], ['bulan', 'Lamanya (bulan)'], ['nilai', 'Nilai'], ['ket', 'Keterangan']].map(([k, l]) => field('p_' + k, l, d.pkl[k])).join('')}</div>` : ''}
+  ${kelasXII(pilih.kelas) ? judul('Praktik Kerja Lapangan') + `<div class="grid md:grid-cols-2 gap-2">${[['dudi', 'Nama DU/DI'], ['lokasi', 'Lokasi'], ['bulan', 'Lamanya (bulan)'], ['nilai', 'Nilai'], ['ket', 'Keterangan']].map(([k, l]) => field('p_' + k, l, d.pkl[k])).join('')}</div>` : ''}
   <button class="btn mt-4">Simpan</button></form>`);
 }
 async function simpanNilai(e) {
   e.preventDefault();
   const f = data(e.target), d = rekam(pilih.siswa);
   S.ekskul.forEach(x => d.e[x.id] = f['e_' + x.id]);
-  if (kelasXI(pilih.kelas)) ['dudi', 'lokasi', 'bulan', 'nilai', 'ket'].forEach(k => d.pkl[k] = f['p_' + k]);
+  if (kelasXII(pilih.kelas)) ['dudi', 'lokasi', 'bulan', 'nilai', 'ket'].forEach(k => d.pkl[k] = f['p_' + k]);
   d.kokur = f.kokur;
   await simpan(); alert('Tersimpan');
 }
