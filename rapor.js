@@ -98,7 +98,7 @@ function halRapor(s) {
     S.mapel.filter(m => m.kel == k && d.n[m.id]?.[0]).map((m, i) => `<tr><td class="c">${i + 1}</td><td>${esc(m.nama)}</td><td class="c">${esc(d.n[m.id][0])}</td><td>${esc(d.n[m.id][1] || capaianAuto(d.n[m.id][0], m, s.kelas))}</td></tr>`).join('')).join('');
   const eks = S.ekskul.filter(e => d.e[e.id]).map((e, i) => `<tr><td class="c">${i + 1}</td><td>${esc(e.nama)}</td><td>${esc(d.e[e.id])}</td></tr>`).join('') || '<tr><td class="c">-</td><td>-</td><td>-</td></tr>';
   const p = d.pkl;
-  const info = [['Nama Murid', s.nama, 'Kelas', s.kelas], ['NIS/NISN', `${s.nis || '-'} / ${s.nisn || '-'}`, 'Fase', /^\s*(X|10)(?![A-Z0-9])/i.test(s.kelas) ? 'E' : 'F'], ['Sekolah', sk.nama, 'Semester', S.smt == 'Ganjil' ? 1 : 2], ['Alamat', sk.alamat, 'Tahun Ajaran', S.ta]]
+  const info = [['Nama Murid', s.nama, 'Kelas', s.kelas], ['NIS/NISN', `${s.nis || '-'} / ${s.nisn || '-'}`, 'Fase', /^\s*(X|10)(?![A-Z0-9])/i.test(s.kelas) ? 'E' : 'F'], ['Sekolah', sk.nama, 'Semester', S.smt], ['Alamat', sk.alamat, 'Tahun Ajaran', S.ta]]
     .map(r => `<tr><td>${r[0]}</td><td>: ${esc(r[1])}</td><td>${r[2]}</td><td>: ${esc(r[3])}</td></tr>`).join('');
   // thead membuat identitas berulang di setiap halaman cetak
   return `<section class="rapor">${wm()}<table><thead><tr><td style="border-bottom:1px solid #000"><table class="info">${info}</table></td></tr></thead><tbody><tr style="break-inside:auto"><td style="padding-top:12px">
