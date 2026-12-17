@@ -1,4 +1,4 @@
-let opsiCetak = { kertas: 'A4', identitas: false, semua: false, dok: 'rapor' };
+let opsiCetak = { kertas: 'A4', identitas: false, semua: false, dok: 'rapor', sampul: false, idsek: false };
 const ttdKelas = () => S.ttd[`${S.ta}|${S.smt}|${pilih.kelas}`] || { kepsek: S.smt == 'Genap' };
 
 // data yang masih kosong pada siswa: nilai mapel dan absensi
@@ -35,13 +35,14 @@ function cetak() {
   <div class="card noprint flex flex-wrap items-center gap-3 text-sm">
   <select class="inp !w-24" onchange="opsiCetak.kertas=this.value;buka('cetak')">${opsi([['A4', 'A4'], ['F4', 'F4']], o.kertas)}</select>
   <select class="inp !w-40" onchange="opsiCetak.dok=this.value;buka('cetak')">${opsi([['rapor', 'Rapor siswa'], ['leger', 'Leger kelas']], o.dok)}</select>
-  ${o.dok == 'leger' ? '' : [['identitas', 'Sertakan identitas murid'], ['semua', 'Semua siswa di kelas']].map(([k, l]) => `<span><input type="checkbox" ${o[k] ? 'checked' : ''} onchange="opsiCetak.${k}=this.checked;buka('cetak')"> ${l}</span>`).join('')}
+  ${o.dok == 'leger' ? '' : [['sampul', 'Sertakan sampul'], ['idsek', 'Sertakan identitas sekolah'], ['identitas', 'Sertakan identitas murid'], ['semua', 'Semua siswa di kelas']].map(([k, l]) => `<span><input type="checkbox" ${o[k] ? 'checked' : ''} onchange="opsiCetak.${k}=this.checked;buka('cetak')"> ${l}</span>`).join('')}
   <label>Foto 3x4 siswa terpilih<input type="file" accept="image/*" onchange="pasangFoto(this.files[0])"></label>
   <button class="btn" onclick="cetakAman()">Cetak / Simpan PDF</button></div>
   ${peringatan(target)}
   ${S.sekolah.logo ? `<img class="wm-cetak" src="${esc(S.sekolah.logo)}">` : ''}
+  <style>.rapor.sampul,.rapor.idsek{height:${o.kertas == 'F4' ? '298mm' : '265mm'}}</style>
   <style>@page{size:${o.kertas == 'F4' ? (o.dok == 'leger' ? '330mm 215mm' : '215mm 330mm') : (o.dok == 'leger' ? 'A4 landscape' : 'A4')};margin:12mm}</style>
-  ${o.dok == 'leger' ? halLeger(list) : target.map(s => (o.identitas ? halIdentitas(s) : '') + halRapor(s)).join('')}`);
+  ${o.dok == 'leger' ? halLeger(list) : target.map(s => (o.sampul ? halSampul(s) : '') + (o.idsek ? halIdSekolah() : '') + (o.identitas ? halIdentitas(s) : '') + halRapor(s)).join('')}`);
 }
 async function simpanTtd(e) {
   e.preventDefault();
@@ -134,4 +135,20 @@ function halLeger(list) {
   ${baris.map((b, i) => `<tr><td class="c">${i + 1}</td><td>${esc(b.s.nama)}</td><td>${esc(b.s.nisn)}</td>${b.v.map(x => `<td class="c">${sel(x)}</td>`).join('')}<td class="c">${b.jml ?? ''}</td><td class="c">${b.n ? (b.jml / b.n).toFixed(2) : ''}</td><td class="c">${rank(b)}</td><td class="c">${esc(b.d.s)}</td><td class="c">${esc(b.d.i)}</td><td class="c">${esc(b.d.a)}</td></tr>`).join('')}
   ${stat('Rata-rata', a => (a.reduce((p, q) => p + q, 0) / a.length).toFixed(1))}${stat('Tertinggi', a => Math.max(...a))}${stat('Terendah', a => Math.min(...a))}</table>
   <table class="ttd" style="break-inside:avoid"><tr><td>${t.kepsek ? blokKepsek() : ''}</td><td></td><td>${esc(sk.kota || '..........')}, ${esc(t.tanggal || '..........')}<br>Wali Kelas<div class="sp"></div>${namaTtd(t.wali || '................', t.nip)}</td></tr></table></section>`;
+}
+
+// ---------- Sampul dan identitas sekolah ----------
+function halSampul(s) {
+  const sk = S.sekolah, kem = (sk.kementerian || 'KEMENTERIAN PENDIDIKAN DAN KEBUDAYAAN REPUBLIK INDONESIA').replace(/\s+REPUBLIK INDONESIA/i, '\nREPUBLIK INDONESIA');
+  const kotak = t => `<div class="kt">${esc(t)}</div>`;
+  return `<section class="rapor sampul">${sk.logo ? `<img src="${esc(sk.logo)}">` : '<div style="height:40mm"></div>'}
+  <div class="jd"><div class="rp">RAPOR</div><div>PESERTA DIDIK</div><div>SEKOLAH MENENGAH KEJURUAN</div><div>${esc((sk.nama || '').toUpperCase())}</div></div>
+  <div class="lb">Nama Peserta Didik :</div>${kotak(s.nama)}<div class="lb" style="margin-top:6mm">NIS / NISN</div>${kotak(`${s.nis || '-'} / ${s.nisn || '-'}`)}
+  <div class="km">${esc(kem)}</div></section>`;
+}
+function halIdSekolah() {
+  const sk = S.sekolah;
+  const baris = [['Nama Sekolah', sk.nama], ['NPSN', sk.npsn], ['Alamat Sekolah', sk.alamat], ['Kode Pos', sk.kodepos], ['Desa / Kelurahan', sk.desa], ['Kecamatan', sk.kecamatan], ['Kabupaten / Kota', sk.kabupaten], ['Provinsi', sk.provinsi], ['Website', sk.website], ['E-mail', sk.email]];
+  return `<section class="rapor idsek"><div class="jd"><div class="rp">RAPOR</div><div>PESERTA DIDIK</div><div>SEKOLAH MENENGAH KEJURUAN (SMK)</div></div>
+  <table>${baris.map(([l, v]) => `<tr><td>${l}</td><td>: ${esc(v)}</td></tr>`).join('')}</table></section>`;
 }

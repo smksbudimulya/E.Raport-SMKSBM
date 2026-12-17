@@ -1,6 +1,6 @@
 // Export & import master: seluruh data dalam satu file Excel (banyak sheet)
 const KP = ['Tahun Ajaran', 'Semester', 'NISN', 'Nama', 'Kelas'];
-const SEKOLAH = { nama: 'Nama Sekolah', npsn: 'NPSN', alamat: 'Alamat', kota: 'Kota', kepsek: 'Kepala Sekolah', nip: 'NIP Kepala Sekolah' };
+const SEKOLAH = { nama: 'Nama Sekolah', npsn: 'NPSN', alamat: 'Alamat', kota: 'Kota', kepsek: 'Kepala Sekolah', nip: 'NIP Kepala Sekolah', kodepos: 'Kode Pos', desa: 'Desa / Kelurahan', kecamatan: 'Kecamatan', kabupaten: 'Kabupaten / Kota', provinsi: 'Provinsi', website: 'Website', email: 'E-mail', kementerian: 'Teks Kementerian' };
 const REKAP = { s: 'Sakit', i: 'Izin', a: 'Tanpa Keterangan', catatan: 'Catatan Wali Kelas', kokur: 'Kokurikuler', naik: 'Keputusan Kenaikan' };
 const PKL = { dudi: 'Nama DU/DI', lokasi: 'Lokasi', bulan: 'Lamanya (Bulan)', nilai: 'Nilai PKL', ket: 'Keterangan PKL' };
 const TTD = { wali: 'Wali Kelas', nip: 'NIP Wali', tanggal: 'Tanggal Rapor' };
