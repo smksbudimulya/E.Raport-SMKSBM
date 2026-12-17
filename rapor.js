@@ -40,7 +40,7 @@ function cetak() {
   <button class="btn" onclick="cetakAman()">Cetak / Simpan PDF</button></div>
   ${peringatan(target)}
   ${S.sekolah.logo ? `<img class="wm-cetak" src="${esc(S.sekolah.logo)}">` : ''}
-  <style>.rapor.sampul,.rapor.idsek{height:${o.kertas == 'F4' ? '298mm' : '265mm'}}</style>
+  <style>.rapor.sampul,.rapor.idsek{height:${o.kertas == 'F4' ? '288mm' : '255mm'}}</style>
   <style>@page{size:${o.kertas == 'F4' ? (o.dok == 'leger' ? '330mm 215mm' : '215mm 330mm') : (o.dok == 'leger' ? 'A4 landscape' : 'A4')};margin:12mm}</style>
   ${o.dok == 'leger' ? halLeger(list) : target.map(s => (o.sampul ? halSampul(s) : '') + (o.idsek ? halIdSekolah() : '') + (o.identitas ? halIdentitas(s) : '') + halRapor(s)).join('')}`);
 }

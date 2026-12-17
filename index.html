@@ -34,6 +34,7 @@ label{@apply block text-xs text-slate-600}
 .rapor.sampul,.rapor.idsek{font-family:"Book Antiqua","Palatino Linotype",Palatino,Georgia,serif;font-size:13pt;color:#111}
 .rapor .jd{text-align:center;font-weight:bold;font-size:16pt;line-height:1.5}
 .rapor .rp{letter-spacing:.4em;font-size:18pt}
+.rapor.sampul,.rapor.idsek{display:flow-root;break-inside:avoid} /* flow-root: margin anak tidak keluar dan menambah tinggi halaman */
 .rapor.sampul{text-align:center}
 .sampul img{display:block;margin:10mm auto 0;height:30mm}
 .sampul .jd{margin-top:40mm}
@@ -93,7 +94,10 @@ label{@apply block text-xs text-slate-600}
   <div class="p-4 font-bold text-white text-lg"><img id="logoSb" class="h-12 mb-2 hidden" alt=""><span id="namaSb" class="text-base">e-Rapor SMKBM Lokal</span><div id="sekSb" class="text-xs font-normal text-blue-100"></div><div id="periode" class="text-xs font-normal text-blue-200"></div></div>
   <nav id="nav" class="flex md:block overflow-x-auto"></nav>
 </aside>
-<main id="main" class="flex-1 p-4 md:p-6 overflow-x-auto"></main>
+<div class="flex-1 min-w-0">
+  <main id="main" class="p-4 md:p-6 overflow-x-auto"></main>
+  <footer class="noprint text-center text-xs text-slate-500 pb-6">&copy; <span id="thn">2026</span> antarakita &middot; e-Rapor SMKBM Lokal</footer>
+</div>
 <script src="app.js"></script>
 <script src="rapor.js"></script>
 <script src="excel.js"></script>
@@ -102,6 +106,6 @@ label{@apply block text-xs text-slate-600}
 <script src="tema.js"></script>
 <script src="reset.js"></script>
 <script src="kokur.js"></script>
-<script>mulai()</script>
+<script>document.getElementById('thn').textContent = new Date().getFullYear(); mulai()</script>
 </body>
 </html>
